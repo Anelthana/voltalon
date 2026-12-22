@@ -84,12 +84,13 @@ footer{background:var(--o)}
 <section class="sombre"><div>
 <div class="gros">84<i>%</i></div>
 <h2>Le test sur 100 vraies batteries</h2>
-<p>En moyenne, des batteries britanniques ont gagné 84 % de ce que mon logiciel prévoyait, sur 54 jours de 2026. Pas mal, mais il y a un piège.</p>
+<p>En moyenne, des batteries britanniques ont gagné 84 % de ce que mon premier modèle prévoyait, sur 54 jours de 2026. Pas mal, mais il y avait un piège.</p>
 </div></section>
 
 <section><div>
-<h2>Le total est proche. Le détail, non.</h2>
-<p>Une batterie gagne aussi de l’argent en restant prête à aider le réseau : ce sont les « réserves ». Mon logiciel en compte beaucoup trop, et pas assez d’achat-revente. Les deux erreurs se compensent en partie.</p>
+<h2>Le total était proche. Le détail, non.</h2>
+<p>Une batterie gagne aussi de l’argent en restant prête à aider le réseau : ce sont les « réserves ». Mon premier modèle en comptait beaucoup trop, et pas assez d’achat-revente. Les deux erreurs se compensaient en partie.</p>
+<p>Je l’ai corrigé, puis testé sur 73 autres jours, qui n’avaient pas servi à le régler. Le réel vaut maintenant 96 % du simulé, et le détail est bien plus juste. Il reste des erreurs : un jour précis ou une batterie précise restent durs à prévoir.</p>
 <div class="barres" id="barres"></div>
 <p class="fin">En livres par MW et par an. Revenu réel reconstitué à partir de données publiques.</p>
 </div></section>
@@ -136,6 +137,6 @@ function joue(){
 for(const i of["charge","vente"])$(i).addEventListener("input",joue);
 joue();
 const taille=new ResizeObserver(dessine);taille.observe($("courbe"));
-const l=(n,v,c)=>`<div class="b"><span>${n}</span><i><u style="width:${v/500}%;background:${c}"></u></i><b>${v.toLocaleString("fr-FR")} £</b></div>`;
-$("barres").innerHTML=[["Total",40300,47800],["Réserves",11000,36700],["Énergie et équilibrage",29300,11100]].map(([n,a,b])=>`<div><h3>${n}</h3>${l("Réel",a,"#111")}${l("Simulé",b,"#ff3a00")}</div>`).join("");
+const l=(n,v,c)=>`<div class="b"><span>${n}</span><i><u style="width:${v/600}%;background:${c}"></u></i><b>${v.toLocaleString("fr-FR")} £</b></div>`;
+$("barres").innerHTML=[["Total",47700,56300,49500],["Réserves",17000,42500,15600],["Énergie et équilibrage",30700,13800,33900]].map(([n,a,b,c])=>`<div><h3>${n}</h3>${l("Réel",a,"#111")}${l("Avant",b,"#ff8b68")}${l("Corrigé",c,"#ff3a00")}</div>`).join("");
 }</script></body></html>
