@@ -5,10 +5,10 @@ from voltalon import etudes, finance, marche, moteur
 from voltalon.modeles import Actif, Finance, Hypotheses, Offre
 
 
-@pytest.fixture(scope="module")
-def client(tmp_path_factory):
-    """Base isolée, prix synthétiques couvrant le changement d'heure d'octobre."""
-    marche.BASE = tmp_path_factory.mktemp("d"); marche._cache.clear()
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    """Base neuve à chaque test : l'ordre des tests ne compte pas. Prix synthétiques couvrant le changement d'heure d'octobre."""
+    monkeypatch.setattr(marche, "BASE", tmp_path); marche._cache.clear()
     t0 = int(dt.datetime(2026, 9, 1, tzinfo=marche.TZ).timestamp())
     t = np.arange(t0, int(dt.datetime(2026, 11, 10, tzinfo=marche.TZ).timestamp()), 900)
     hh = (t - t0) / 3600
