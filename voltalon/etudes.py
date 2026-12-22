@@ -316,13 +316,14 @@ def parc_reel(h):
 
 ALIAS = {"da": "DA", "id": "ID", "fcr": "FCR", "afrr_capacite": "aFRR capacité", "afrr_energie": "aFRR énergie",
          "pv": "PV", "couts": "Coûts", "indispo": "indispo"}
+ALIAS_EN = {"afrr_capacity": "aFRR capacité", "afrr_energy": "aFRR énergie", "costs": "Coûts", "outage": "indispo"}
 
 
 def lire_registre(texte):
     out = []
     for i, l in enumerate(marche.lire_csv(texte), 2):
         try:
-            p = ALIAS[l["produit"].lower()]
+            p = {**ALIAS, **ALIAS_EN}[l["produit"].lower()]
             t = marche.horodatage(l["horodatage"]).astimezone(marche.TZ)
             out.append((t.date(), t.hour // 4, p, marche.nombre(l.get("volume_mwh") or "0"), marche.nombre(l.get("revenu_eur") or "0")))
         except KeyError as e:

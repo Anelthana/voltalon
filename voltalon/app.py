@@ -27,7 +27,7 @@ async def cycle(_):
     yield
 
 
-app = FastAPI(lifespan=cycle, title="Voltalon", version=__version__, description="Repère de performance et valorisation de batteries réseau.")
+app = FastAPI(lifespan=cycle, title="Voltalon", version=__version__, description="Repère de performance et valorisation de batteries réseau. / Benchmark and valuation of grid batteries; field names are in French.")
 _sync, _verrou, _file = {}, threading.Lock(), threading.Lock()   # _file : un seul téléchargement à la fois
 
 
@@ -237,11 +237,11 @@ def classeur(q: Classeur):
 
 # --- MCP (JSON-RPC sur HTTP) -------------------------------------------------
 OUTILS = {
-    "indice_repere": ("Indice mensuel de revenu (€/MW/an) d'une batterie type, avec P10 et P90.", EtudeRepere, repere),
-    "simuler_periode": ("Rejoue une période pour un actif : plafond, central et prudent par marché.", EtudePeriode,
+    "indice_repere": ("Indice mensuel de revenu (€/MW/an) d'une batterie type, avec P10 et P90. / Monthly revenue index of a typical battery.", EtudeRepere, repere),
+    "simuler_periode": ("Rejoue une période pour un actif : plafond, central et prudent par marché. / Replays a period for an asset, by market.", EtudePeriode,
                         lambda q: {k: v for k, v in rejeu(q).items() if k != "quotidien"}),
-    "valoriser_actif": ("TRI, VAN, retour et flux annuels d'un projet de batterie.", EtudeFinance, valorisation),
-    "comparer_offres_tolling": ("Ramène des offres de tolling au même horizon, en €/MW/an.", EtudeTolling, tolling)}
+    "valoriser_actif": ("TRI, VAN, retour et flux annuels d'un projet de batterie. / IRR, NPV, payback and yearly cash flows of a battery project.", EtudeFinance, valorisation),
+    "comparer_offres_tolling": ("Ramène des offres de tolling au même horizon, en €/MW/an. / Compares tolling offers over the same horizon.", EtudeTolling, tolling)}
 
 
 @app.post("/mcp")

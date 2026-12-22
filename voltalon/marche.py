@@ -160,8 +160,11 @@ def synchroniser_parc():
     return ecrire("FR", "bat_c", ts, ch, "RTE éCO2mix") + ecrire("FR", "bat_d", ts, de, "RTE éCO2mix")
 
 
+COLONNES_EN = {"timestamp": "horodatage", "value": "valeur", "product": "produit", "revenue_eur": "revenu_eur"}
+
+
 def lire_csv(texte):
-    """CSV à en-tête, séparateur ; ou , et décimale . ou ,"""
+    """CSV à en-tête (français ou anglais), séparateur ; ou , et décimale . ou ,"""
     tete = texte.lstrip("\ufeff").splitlines()
     if not tete:
         raise ValueError("Fichier vide")
@@ -169,7 +172,8 @@ def lire_csv(texte):
     lignes = list(csv.DictReader(io.StringIO("\n".join(tete)), delimiter=sep))
     if not lignes:
         raise ValueError("Aucune ligne de données")
-    return [{(k or "").strip().lower(): (v or "").strip() for k, v in l.items() if isinstance(v, (str, type(None)))}
+    nom = lambda k: COLONNES_EN.get(k, k)
+    return [{nom((k or "").strip().lower()): (v or "").strip() for k, v in l.items() if isinstance(v, (str, type(None)))}
             for l in lignes]
 
 

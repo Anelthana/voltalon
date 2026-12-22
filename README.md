@@ -1,65 +1,67 @@
 # Voltalon
 
-Logiciel gratuit et libre pour estimer ce qu'une batterie raccordée au réseau électrique peut gagner, comparer ce résultat au réel et calculer sa rentabilité. Il tourne sur ton ordinateur, sans compte ; tes données y restent.
+English | [Français](README.fr.md)
 
-*Voltalon is a free, open-source tool to benchmark and value grid batteries (BESS) in Europe, with real French day-ahead, FCR and aFRR data. It runs locally, with no account. The interface is in French. Windows: run `lancer.bat`. Mac and Linux: `sh lancer.sh`. Python 3.11+ required. MIT licence.*
+Free, open-source software to estimate what a grid-connected battery (BESS) can earn, compare that with real-world figures and calculate its profitability. It runs on your computer, with no account; your data stays there.
 
-> Outil d'étude, sans garantie. Les résultats sont des simulations, pas un conseil en investissement. Ils n'ont pas été validés sur les revenus réels d'une batterie. Projet indépendant, sans lien avec les entreprises et organismes cités.
+The app is available in English and French. It picks the language of your browser, and a button at the top right switches between the two.
 
-## Lancer
+> A study tool, with no warranty. Results are simulations, not investment advice. They have not been validated against the actual revenue of a battery. Independent project, not affiliated with any of the companies and organisations mentioned.
 
-1. Installer [Python 3.11 ou plus récent](https://www.python.org/downloads/) (sous Windows, cocher « Add python.exe to PATH »).
-2. [Télécharger le projet](https://github.com/Anelthana/voltalon/archive/refs/heads/main.zip) et le décompresser.
-3. Windows : double-cliquer sur `lancer.bat`. Mac et Linux : `sh lancer.sh`.
+## Getting started
 
-Le premier lancement installe les bibliothèques et charge environ 14 mois de prix, ce qui prend quelques minutes. L'interface s'ouvre ensuite sur http://127.0.0.1:8765.
+1. Install [Python 3.11 or newer](https://www.python.org/downloads/) (on Windows, tick "Add python.exe to PATH").
+2. [Download the project](https://github.com/Anelthana/voltalon/archive/refs/heads/main.zip) and unzip it.
+3. Windows: double-click `lancer.bat`. Mac and Linux: `sh lancer.sh`. (*Lancer* is French for *launch*.)
+
+The first launch installs the libraries and loads about 14 months of prices, which takes a few minutes. The app then opens at http://127.0.0.1:8765.
 
 ## Pages
 
-| Page | Question traitée |
+| Page | Question it answers |
 |---|---|
-| Repère de marché | Combien gagne une batterie type, mois par mois ? |
-| Prix et prévision | Quelle volatilité, et quel prix demain ? |
-| Rejeu de l'actif | Qu'aurait pu gagner cet actif sur une période ? |
-| Comparaison publique | Voltalon est-il proche des chiffres publiés par d'autres ? |
-| Batteries réelles | Voltalon se comporte-t-il comme les vraies batteries françaises ? |
-| Audit de performance | Pourquoi le réalisé est-il sous le repère ? |
-| Valorisation | TRI, VAN, dette, sensibilités |
-| Dimensionnement | Quelle durée de stockage ? |
-| Offres de tolling | Quelle offre vaut le plus, à horizon égal ? |
+| Market benchmark | How much does a typical battery earn, month by month? |
+| Prices and forecast | How volatile are prices, and what will they be tomorrow? |
+| Asset replay | What could this asset have earned over a period? |
+| Public comparison | Is Voltalon close to figures published by others? |
+| Real batteries | Does Voltalon behave like real French batteries? |
+| Performance audit | Why is actual revenue below the benchmark? |
+| Valuation | IRR, NPV, debt, sensitivities |
+| Sizing | Which storage duration? |
+| Tolling offers | Which offer is worth the most, over the same horizon? |
 
-L'API REST est décrite sur `/docs`, le serveur MCP répond sur `/mcp`.
+The REST API is described at `/docs`, and the MCP server answers at `/mcp`. Endpoints, field names and the source code are in French.
 
-## Origine des données
+## Where the data comes from
 
-Aucun prix n'est fourni avec le logiciel : chaque utilisateur les charge lui-même depuis les sources ci-dessous, dont les conditions s'appliquent. La licence du code ne couvre pas ces données.
+No prices are shipped with the software: each user loads them directly from the sources below, whose terms apply. The code licence does not cover this data.
 
-- **Day-ahead : réel.** Energy-Charts (Fraunhofer ISE), CC BY 4.0, données Bundesnetzagentur | SMARD.de. Exception : pour l'Espagne, usage privé et interne seulement.
-- **FCR et capacité aFRR en France : réelles.** RTE, portail Services, page Balancing Capacities. Réutilisation permise en citant la source. L'aFRR est publiée en continu depuis le 1er janvier 2026. RTE publie en € par MW et par quart d'heure ; Voltalon convertit en €/MW/h.
-- **Énergie aFRR en France : réelle.** RTE, page Balancing : volumes activés et prix moyen pondéré, au quart d'heure. La part activée d'une offre est le volume activé en France divisé par 950 MW, moyenne des offres sur 13 jours relevés.
-- **Parc de batteries français : réel.** RTE éCO2mix via ODRÉ, Licence Ouverte 2.0. Le flux ne garde qu'environ deux mois ; l'historique local s'allonge à chaque lancement.
-- **Modélisés**, à partir d'hypothèses réglables : intraday, réserves hors de France et capacité aFRR française avant 2026. Un import (page Données) les remplace, et passe avant tout chargement automatique.
-- **Solaire : modélisé** (géométrie solaire et nébulosité aléatoire).
+- **Day-ahead: actual.** Energy-Charts (Fraunhofer ISE), CC BY 4.0, data from Bundesnetzagentur | SMARD.de. Exception: for Spain, private and internal use only.
+- **FCR and aFRR capacity in France: actual.** RTE, Services portal, Balancing Capacities page. Reuse is allowed if the source is cited. aFRR has been published continuously since 1 January 2026. RTE publishes in € per MW and per quarter-hour; Voltalon converts to €/MW/h.
+- **aFRR energy in France: actual.** RTE, Balancing page: activated volumes and weighted average price, per quarter-hour. The activated share of an offer is the volume activated in France divided by 950 MW, the average of offers over 13 sampled days.
+- **French battery fleet: actual.** RTE éCO2mix through ODRÉ, Licence Ouverte 2.0. The feed only keeps about two months; the local history grows with each launch.
+- **Modelled**, from adjustable assumptions: intraday, reserves outside France, and French aFRR capacity before 2026. An import (Data page) replaces them and takes priority over any automatic loading.
+- **Solar: modelled** (solar geometry and random cloud cover).
 
-Les prix se mettent à jour à chaque lancement (`VOLTALON_HORS_LIGNE=1` pour l'éviter). L'interface RTE utilisée est publique mais non documentée : si elle change, l'application continue avec les prix déjà chargés.
+Prices update at every launch (`VOLTALON_HORS_LIGNE=1` turns this off). The RTE interface used is public but undocumented: if it changes, the app carries on with the prices already loaded.
 
-L'interface affiche la part du revenu qui dépend de prix modélisés.
+The app shows how much of the revenue depends on modelled prices.
 
-## Méthode et limites
+## Method and limits
 
-- Un programme linéaire par jour, au quart d'heure (`voltalon/moteur.py`).
-- Central : la veille, day-ahead et réserves choisis sur des prévisions qui n'utilisent que le passé (réserves : moyenne par bloc des 7 derniers jours). Le jour même, activations aFRR réelles et réajustement intraday par pas de 4 h, sans connaître la suite. Règlement aux prix réels.
-- Plafond : prix connus d'avance, inatteignable en pratique.
-- Prudent : prix de la veille, sans intraday.
-- Retour à mi-charge chaque soir. Aucun effet de la batterie sur les prix.
-- L'énergie aFRR est répartie au prorata des offres et réglée au prix moyen, seulement quand ce prix bat le day-ahead : plutôt favorable.
-- La valorisation suit un scénario de saturation des réserves (3, 6 ou 12 ans, planchers de 20, 25 et 40 %). Le dispatch est ré-optimisé à chaque niveau de prix. Ces vitesses sont des hypothèses, pas des prévisions.
-- Les revenus sont bruts : la commission de l'agrégateur (15 % par défaut) n'est déduite que dans la valorisation.
-- Investissement par défaut : 620 k€/MW pour 2 h, ordre de grandeur publié par Solmeria pour la France.
-- Offres de réserve : refusées si le marché paie moins que 50 % du prix attendu (réglable). La puissance refusée est re-planifiée sur l'énergie.
-- Taux de réalisation : la rentabilité ne retient que 80 % du revenu simulé. C'est le coefficient publié par Modo, tiré du marché britannique, pas une mesure française.
-- Aucun revenu réel de batterie française n'est public. La page Batteries réelles valide le comportement (heures et prix de charge et de décharge), pas le revenu.
-- Intraday : aucune source française gratuite et réutilisable automatiquement n'a été trouvée. Nord Pool et EPEX vendent l'historique ; les conditions de JAO interdisent la collecte par robot. L'effet est faible : annuler ou doubler l'écart modélisé entre intraday et day-ahead change le revenu de 2 % environ (76 jours de janvier à octobre 2026).
+- One linear programme per day, at quarter-hour resolution (`voltalon/moteur.py`).
+- Central: the day before, day-ahead and reserves are chosen on forecasts that only use the past (reserves: average per block over the last 7 days). On the day, actual aFRR activations and intraday readjustment in 4-hour steps, without knowing what comes next. Settled at actual prices.
+- Ceiling: prices known in advance, unreachable in practice.
+- Cautious: the previous day's prices, no intraday.
+- Back to half charge every evening. The battery has no effect on prices.
+- aFRR energy is shared in proportion to offers and settled at the average price, only when that price beats day-ahead: rather favourable.
+- The valuation follows a reserve saturation scenario (3, 6 or 12 years, floors of 20, 25 and 40%). Dispatch is re-optimised at each price level. These speeds are assumptions, not forecasts.
+- Revenue is gross: the aggregator's fee (15% by default) is only deducted in the valuation.
+- Default investment: €620k/MW for 2 h, an order of magnitude published by Solmeria for France.
+- Reserve offers: rejected if the market pays less than 50% of the expected price (adjustable). Rejected power is re-planned on energy.
+- Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement.
+- No actual revenue of a French battery is public. The Real batteries page validates behaviour (charging and discharging times and prices), not revenue.
+- Intraday: no free French source that can be reused automatically was found. Nord Pool and EPEX sell the history; JAO's terms forbid collection by robots. The effect is small: removing or doubling the modelled gap between intraday and day-ahead changes revenue by about 2% (76 days from January to October 2026).
 
 ## Tests
 
@@ -67,6 +69,6 @@ L'interface affiche la part du revenu qui dépend de prix modélisés.
 
 ## Licence
 
-[MIT](LICENSE) : chacun peut utiliser, modifier et redistribuer le logiciel, même à des fins commerciales, en gardant la mention de licence.
+[MIT](LICENSE): anyone can use, modify and redistribute the software, even commercially, as long as the licence notice is kept.
 
-Les corrections et les idées sont bienvenues, en particulier des revenus réels de batteries, même anonymisés.
+Fixes and ideas are welcome, especially actual battery revenues, even anonymised.
