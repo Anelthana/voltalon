@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voltalon – combien gagne une batterie ?</title>
+<meta name="description" content="Joue à charger et décharger une batterie géante, et découvre combien elle gagne vraiment.">
+<link rel="canonical" href="https://anelthana.github.io/voltalon/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://anelthana.github.io/voltalon/">
+<meta property="og:title" content="Combien gagne vraiment une batterie ?">
+<meta property="og:description" content="Joue à charger et décharger une batterie géante, et découvre combien elle gagne vraiment.">
+<meta property="og:image" content="https://anelthana.github.io/voltalon/apercu.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff3a00">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='22' fill='%23121011'/%3E%3Cg transform='translate(24 31)' fill='%23fff'%3E%3Cpath d='M28 0h24v7H28zM4 12H24L40 44L56 12H76L46 66H34Z'/%3E%3Cpath d='M34 21h12v4H34z' fill='%23ff3a00'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--o:#ff3a00;--n:#121011;--g:#f7f5f8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:#111;font:18px/1.5 "Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+section>div,header>div,footer>div{max-width:1120px;margin:auto;padding:64px 22px}
+h1,h2{font-weight:400;letter-spacing:-.05em;line-height:1.03;margin:0;text-wrap:balance}
+h1{font-size:clamp(50px,9vw,104px)}h2{font-size:clamp(38px,6vw,68px)}
+p{margin:18px 0 0;max-width:58ch;text-wrap:pretty}
+a{color:inherit}
+:focus-visible{outline:3px solid #111;outline-offset:3px}
+header{background:var(--o)}
+header>div{padding-top:24px;display:grid;gap:36px}
+.marque{display:flex;align-items:center;gap:10px;font-size:28px;letter-spacing:-.05em}.marque svg{height:28px}
+.bouton{display:inline-flex;align-items:center;min-height:52px;padding:10px 24px;margin-top:28px;background:#111;color:#fff;text-decoration:none;font-weight:700}
+.pile{height:min(46vh,380px);display:block;margin:auto}
+.jeu{background:var(--g)}
+.courbe{display:block;width:100%;height:250px;margin-top:26px;font:700 15px "Helvetica Neue",Arial,sans-serif}
+.reglages{display:grid;gap:18px;margin-top:14px}
+label{display:block;font-weight:700}label output{float:right}
+input{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(#cfcbd1,#cfcbd1) center/100% 6px no-repeat;cursor:pointer}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--c);border:4px solid #fff;box-shadow:0 1px 5px #0005}
+input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--c);border:4px solid #fff;box-shadow:0 1px 5px #0005}
+#charge{--c:var(--o)}#vente{--c:#111}
+.score{margin-top:22px;padding:22px;background:#fff}
+.score strong{display:block;font-weight:400;font-size:clamp(52px,12vw,88px);letter-spacing:-.05em;line-height:1}
+.score p{margin-top:10px}
+.fin{font-size:15px;color:#5b575c}
+.etapes{display:grid;gap:0 40px;margin-top:30px}
+.etapes div{border-top:2px solid #111;padding:20px 0 26px}.etapes b{font-size:25px;letter-spacing:-.02em}.etapes p{margin-top:6px}
+.sombre{background:var(--n);color:#fff}
+.gros{font-size:clamp(150px,34vw,330px);line-height:.9;letter-spacing:-.04em;white-space:nowrap}.gros i{font-style:normal;color:var(--o)}
+.barres{display:grid;gap:26px;margin-top:32px}
+.barres h3{margin:0 0 6px;font-size:20px}
+.b{display:grid;grid-template-columns:66px 1fr 82px;gap:10px;align-items:center;margin-top:6px;font-size:16px}
+.b i{display:block;height:28px;background:#e6e4e7}.b u{display:block;height:28px}.b b{text-align:right;white-space:nowrap}
+footer{background:var(--o)}
+@media(min-width:800px){section>div,footer>div{padding:100px 32px}header>div{padding:32px 32px 70px;grid-template-columns:1.5fr 1fr;align-items:center}.marque{grid-column:1/-1}.pile{height:440px}.reglages{grid-template-columns:1fr 1fr;gap:40px}.etapes{grid-template-columns:repeat(3,1fr)}.courbe{height:340px}.b{grid-template-columns:90px 1fr 100px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header><div>
+<div class="marque"><svg viewBox="0 0 80 66" aria-hidden="true"><path d="M28 0h24v7H28zM4 12H24L40 44L56 12H76L46 66H34Z"/><path d="M34 21h12v4H34z" fill="#fff"/></svg>Voltalon</div>
+<div><h1>Combien gagne vraiment une batterie ?</h1>
+<p>Pas celle de ton téléphone : une batterie géante, branchée sur le réseau électrique. J’ai créé un logiciel pour le calculer.</p>
+<a class="bouton" href="#jeu">Essaie toi-même</a></div>
+<svg class="pile" viewBox="0 0 150 300" role="img" aria-label="Une grosse batterie"><path d="M29 0h66v20H29z" fill="#111"/><path d="M4 20h116v276H4z" fill="#fff"/><path d="M4 112Q62 132 120 112V296H4z" fill="#111"/><path d="M4 204Q62 224 120 204" stroke="#ff3a00" stroke-width="4" fill="none"/><path d="M130 50h14M130 110h8M130 170h14M130 230h8M130 294h14" stroke="#111" stroke-width="4"/></svg>
+</div></header>
+
+<section class="jeu" id="jeu"><div>
+<h2>À toi de jouer</h2>
+<p>L’électricité change de prix toute la journée. Remplis la batterie quand c’est bon marché, vide-la quand c’est cher.</p>
+<svg class="courbe" id="courbe" role="img" aria-label="Prix de l’électricité sur une journée : bas la nuit et l’après-midi, haut le matin et surtout le soir"></svg>
+<div class="reglages">
+<label>Je remplis à <output id="oc" for="charge"></output><input id="charge" type="range" min="0" max="22" step="0.5" value="9"></label>
+<label>Je vide à <output id="ov" for="vente"></output><input id="vente" type="range" min="0" max="22" step="0.5" value="14"></label>
+</div>
+<div class="score" role="status"><strong id="gain"></strong><p id="mot"></p></div>
+<p class="fin">Prix inventés pour le jeu. Batterie de 1 MW qui se remplit en 2 h et se vide en 2 h, vide au départ. Elle perd 15 % de l’énergie en route.</p>
+</div></section>
+
+<section><div>
+<h2>Voltalon fait ça pour de vrai</h2>
+<div class="etapes">
+<div><b>Il simule</b><p>Quand remplir, quand vider : tous les quarts d’heure, avec de vrais prix quand ils sont publics.</p></div>
+<div><b>Il compare</b><p>Le résultat est mis face à ce que gagnent de vraies batteries.</p></div>
+<div><b>Il calcule</b><p>Est-ce que construire une batterie vaut le coup, une fois tout payé ?</p></div>
+</div></div></section>
+
+<section class="sombre"><div>
+<div class="gros">84<i>%</i></div>
+<h2>Le test sur 100 vraies batteries</h2>
+<p>En moyenne, des batteries britanniques ont gagné 84 % de ce que mon logiciel prévoyait, sur 54 jours de 2026. Pas mal, mais il y a un piège.</p>
+</div></section>
+
+<section><div>
+<h2>Le total est proche. Le détail, non.</h2>
+<p>Une batterie gagne aussi de l’argent en restant prête à aider le réseau : ce sont les « réserves ». Mon logiciel en compte beaucoup trop, et pas assez d’achat-revente. Les deux erreurs se compensent en partie.</p>
+<div class="barres" id="barres"></div>
+<p class="fin">En livres par MW et par an. Revenu réel reconstitué à partir de données publiques.</p>
+</div></section>
+
+<footer><div>
+<h2>Le code est libre</h2>
+<p>Le logiciel est gratuit et s’installe sur un ordinateur (Windows, Mac ou Linux), pas sur un téléphone. Tout est public, erreurs comprises.</p>
+<a class="bouton" href="https://github.com/Anelthana/voltalon" target="_blank" rel="noopener">Voir le projet sur GitHub</a>
+<p style="font-size:15px">Outil d’étude, pas un conseil en investissement.</p>
+</div></footer>
+
+<script>{
+const $=i=>document.getElementById(i);
+const P=[[0,45],[2,30],[5,32],[8,100],[10,75],[12,36],[15,38],[19,120],[21,92],[24,50]],DUREE=2,REND=.85;
+const prix=h=>{for(let i=1;i<P.length;i++)if(h<=P[i][0]){const[a,x]=P[i-1],[b,y]=P[i];return x+(y-x)*(h-a)/(b-a)}};
+const moyenne=h=>{let s=0;for(let i=0;i<8;i++)s+=prix(h+(i+.5)*DUREE/8);return s/8};
+const gain=(c,v)=>DUREE*(REND*moyenne(v)-moyenne(c));
+let max=0;for(let c=0;c<=20;c+=.5)for(let v=c+DUREE;v<=22;v+=.5)max=Math.max(max,gain(c,v));
+const heure=h=>`${Math.floor(h)} h${h%1?" 30":""}`;
+function dessine(){
+  const s=$("courbe"),W=s.clientWidth,H=s.clientHeight,c=+$("charge").value,v=+$("vente").value;
+  const X=h=>8+h/24*(W-16),Y=p=>H-34-(p-20)/110*(H-74);
+  const trait=(a,b)=>"M"+[a,...P.map(p=>p[0]).filter(h=>h>a&&h<b),b].map(h=>`${X(h).toFixed(1)} ${Y(prix(h)).toFixed(1)}`).join("L");
+  const bande=(h,col)=>`<rect x="${X(h)}" y="22" width="${X(DUREE)-X(0)}" height="${H-52}" fill="${col}" opacity=".13"/><path d="${trait(h,h+DUREE)}" stroke="${col}" stroke-width="8"/>`;
+  const mot=(h,t,col,y)=>`<text x="${Math.min(W-34,Math.max(34,X(h+1)))}" y="${y}" text-anchor="middle" fill="${col}">${t}</text>`;
+  s.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  s.innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0 ${H-30}H${W}" stroke="#bbb"/><path d="${trait(0,24)}" stroke="#ff8b68" stroke-width="4"/>${bande(c,"#ff3a00")}${bande(v,"#111111")}</g>`
+    +mot(c,"Remplir","#c92c00",Math.abs(c-v)<7?34:16)+mot(v,"Vider","#111",16)
+    +[0,6,12,18,24].map(h=>`<text x="${X(h)}" y="${H-8}" text-anchor="${h?h<24?"middle":"end":"start"}" fill="#5b575c" style="font-weight:400">${h} h</text>`).join("");
+}
+function joue(){
+  const c=+$("charge").value,v=+$("vente").value,g=gain(c,v),r=g/max;
+  $("oc").textContent=heure(c);$("ov").textContent=heure(v);
+  const vide=v<c+DUREE;
+  $("gain").textContent=vide?"0 €":`${g<0?"−":""}${Math.abs(Math.round(g))} €`;
+  $("mot").textContent=vide?"La batterie n’est pas encore remplie. Choisis une heure plus tard pour la vider."
+    :g<0?"Tu perds de l’argent : l’écart entre tes deux prix est trop faible, ou à l’envers."
+    :r>.995?`Parfait, c’est le maximum possible aujourd’hui : ${Math.round(max)} €.`
+    :r>.85?`Très bien joué ! Le maximum est de ${Math.round(max)} €.`
+    :r>.4?`Pas mal. On peut encore faire mieux : le maximum est de ${Math.round(max)} €.`
+    :`Tu peux faire bien mieux : le maximum est de ${Math.round(max)} €.`;
+  dessine();
+}
+for(const i of["charge","vente"])$(i).addEventListener("input",joue);
+joue();
+const taille=new ResizeObserver(dessine);taille.observe($("courbe"));
+const l=(n,v,c)=>`<div class="b"><span>${n}</span><i><u style="width:${v/500}%;background:${c}"></u></i><b>${v.toLocaleString("fr-FR")} £</b></div>`;
+$("barres").innerHTML=[["Total",40300,47800],["Réserves",11000,36700],["Énergie et équilibrage",29300,11100]].map(([n,a,b])=>`<div><h3>${n}</h3>${l("Réel",a,"#111")}${l("Simulé",b,"#ff3a00")}</div>`).join("");
+}</script></body></html>
