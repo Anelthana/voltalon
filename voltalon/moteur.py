@@ -34,7 +34,7 @@ class ErreurDispatch(RuntimeError):
 
 
 @lru_cache(maxsize=64)
-def _fixes(blocs: tuple, eta: float):
+def _fixes(blocs: tuple, eta: float, h_afrr: float = H_AFRR):
     """Contraintes, et place des coefficients qui dépendent des activations."""
     T, B = len(blocs), max(blocs) + 1
     I = sp.identity(T, format="csr")
@@ -51,9 +51,9 @@ def _fixes(blocs: tuple, eta: float):
     Aub = sp.vstack([
         lignes(c=-I, d=I, F=M, U=M), lignes(c=I, d=-I, F=M, N=M),                       # onduleur
         lignes(c=-I, d=I, v=I, F=M, U=M), lignes(c=I, d=-I, v=-I, F=M, N=M),            # raccordement
-        lignes(s=-I, r=-I, F=H_FCR / eta * M, U=H_AFRR / eta * M), lignes(s=I, r=-I, F=H_FCR * eta * M, N=H_AFRR * eta * M),
-        lignes(k, s=-S, r=-Rk, F=H_FCR / eta * N, U=H_AFRR / eta * N),
-        lignes(k, s=S, r=-Rk, F=H_FCR * eta * N, N=H_AFRR * eta * N)], format="csr")
+        lignes(s=-I, r=-I, F=H_FCR / eta * M, U=h_afrr / eta * M), lignes(s=I, r=-I, F=H_FCR * eta * M, N=h_afrr * eta * M),
+        lignes(k, s=-S, r=-Rk, F=H_FCR / eta * N, U=h_afrr / eta * N),
+        lignes(k, s=S, r=-Rk, F=H_FCR * eta * N, N=h_afrr * eta * N)], format="csr")
     # Matrices complètes, avec des taux d'activation égaux à 1 : seules ces cases changent d'un jour à l'autre.
     D = sp.diags([np.ones(T), -np.ones(T - 1)], [0, -1], format="csr")
     soc = lignes(c=-eta * DT * I, d=DT / eta * I, s=D, wu=-DT / eta * I, wn=eta * DT * I, fp=-DT * I, fm=DT * I, U=DT / eta * M, N=-eta * DT * M)
@@ -75,7 +75,7 @@ def _fixes(blocs: tuple, eta: float):
 def _resoudre(a, h, blocs, prix, pv, part_id, ecarts, fige=None, passe=None):
     """fige : positions prises la veille. passe : (n, solution) dont les n premiers quarts d'heure sont déjà joués."""
     eta = a["rendement"] ** 0.5
-    eq, ub, pos, T, B, k = _fixes(tuple(blocs), eta)
+    eq, ub, pos, T, B, k = _fixes(tuple(blocs), eta, h.get("heures_afrr", H_AFRR))
     au, an = prix["tau_up"], prix["tau_dn"]
     Aeq, A = eq.copy(), ub.copy()
     Aeq.data[pos["eu"]], Aeq.data[pos["en"]] = DT / eta * au, -eta * DT * an

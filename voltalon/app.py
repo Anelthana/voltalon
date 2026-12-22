@@ -9,7 +9,7 @@ from fastapi import Body, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
-from . import __version__, etudes, marche
+from . import __version__, britannique, etudes, marche
 from .classeur import xlsx
 from .modeles import ZONES, Actif, Finance, Hypotheses, Offre, Zone
 from .moteur import ErreurDispatch
@@ -90,6 +90,13 @@ class EtudeRepere(BaseModel):
     zone: Zone = "FR"
     duree: float = Field(2, ge=0.5, le=8)
     hypotheses: Hypotheses = Hypotheses()
+
+
+class EtudeBritannique(BaseModel):
+    batterie: str | None = Field(None, max_length=40, description="Identifiant Elexon d'une batterie existante ; vide pour un projet")
+    duree: float = Field(2, ge=0.5, le=3, description="Heures de stockage nominales, mode projet")
+    rendement: float = Field(0.85, gt=0.4, le=1)
+    jours: int = Field(90, ge=14, le=180)
 
 
 class Import(BaseModel):
@@ -191,6 +198,16 @@ def rejeu(q: EtudePeriode):
 @app.post("/api/repere")
 def repere(q: EtudeRepere):
     return etudes.repere(q.zone, q.duree, 10.0, q.hypotheses.model_dump())
+
+
+@app.get("/api/britannique/batteries")
+def batteries_britanniques():
+    return [{k: b[k] for k in ("id", "nom", "mw", "utile_h")} for b in britannique.reglages()["batteries"]]
+
+
+@app.post("/api/britannique")
+def etude_britannique(q: EtudeBritannique):
+    return britannique.etude(q.batterie, q.duree, q.rendement, q.jours)
 
 
 @app.post("/api/parc")

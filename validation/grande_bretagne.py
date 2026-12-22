@@ -2,8 +2,8 @@
 
     python validation/grande_bretagne.py
 
-Télécharge les mesures publiques d'Elexon et de NESO (environ 15 minutes la première fois, gardées dans data/validation-gb),
-reconstitue le revenu de chaque batterie, simule les mêmes jours avec Voltalon et écrit validation/resultats.json.
+Télécharge les mesures publiques d'Elexon et de NESO (environ 40 minutes la première fois, gardées dans data/validation-gb),
+reconstitue le revenu de chaque batterie, simule les mêmes jours et écrit validation/resultats.json et voltalon/britannique.json.
 
 Revenu réel reconstitué =
     programme déclaré (PN) x prix de marché (MID)
@@ -11,6 +11,9 @@ Revenu réel reconstitué =
   + écart entre compteur et programme, volumes acceptés compris, au prix de déséquilibre
   + réserves gagnées aux enchères de NESO x prix d'adjudication.
 Quand Elexon publie un paiement sans son volume, l'écart de cette demi-heure est mis à zéro.
+
+Trois modèles : « standard » (celui des autres pays), « projet » et « existante » (voltalon/britannique.py).
+Quatre groupes de jours : seul « calage » a servi à régler le mode projet ; « scelles » n'a servi à régler aucun modèle.
 """
 from __future__ import annotations
 import datetime as dt
@@ -25,19 +28,26 @@ import requests
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
-from voltalon import moteur                             # noqa: E402
+from voltalon import britannique as gb, moteur          # noqa: E402
 from voltalon.modeles import Actif, Hypotheses          # noqa: E402
-from voltalon.prevision import marcher                  # noqa: E402
 
 D = RACINE / "data" / "validation-gb"
-ELEXON = "https://data.elexon.co.uk/bmrs/api/v1"
-NESO, ENCHERES = "https://api.neso.energy/api/3/action/datastore_search_sql", "a63ab354-7e68-44c2-ad96-c6f920c30e85"
-LONDRES, UTC = ZoneInfo("Europe/London"), dt.timezone.utc
-DEBUT, FIN, HISTORIQUE = dt.date(2026, 4, 1), dt.date(2026, 11, 30), dt.date(2026, 1, 15)
-N = (FIN - DEBUT).days + 1
-ECHANTILLON = [DEBUT + dt.timedelta(i) for i in range(1, N, 4)]       # un jour sur quatre
-FREQUENCE = ("DC", "DM", "DR")                                        # réserves de fréquence, blocs de 4 h ; les autres, demi-heures
-UN = dt.timedelta(1)
+ELEXON, NESO, ENCHERES, LONDRES, UTC, UN, FREQUENCE = gb.ELEXON, gb.NESO, gb.ENCHERES, gb.LONDRES, gb.UTC, gb.UN, gb.FREQUENCE
+DEBUT, FIN, HISTORIQUE = dt.date(2026, 4, 1), dt.date(2026, 12, 14), dt.date(2026, 1, 15)
+SELECTION = dt.date(2026, 11, 30)                                     # les batteries sont choisies sur avril à novembre
+N, N_SEL = (FIN - DEBUT).days + 1, (SELECTION - DEBUT).days + 1
+_j = lambda i: DEBUT + dt.timedelta(i)
+SCELLES = """04-09 04-11 04-29 05-03 05-05 05-07 05-09 05-31 06-04 06-08 06-12 06-20 06-28 07-06
+    07-08 07-14 07-18 07-24 07-30 08-01 08-11 08-15 08-17 08-27 08-29 09-02 09-06 09-08
+    09-12 09-14 09-20 10-12 10-18 10-22 10-24 10-26 10-28 11-15 11-23 11-27"""        # 40 jours tirés au hasard parmi les jours jamais utilisés
+GROUPES = dict(calage=[_j(i) for i in range(1, N_SEL, 4)],
+               automne=[_j(i) for i in range(3, N_SEL, 4) if _j(i).month >= 8],
+               decembre=[_j(i) for i in range(N_SEL, N)],
+               scelles=[dt.date.fromisoformat(f"2026-{x}") for x in SCELLES.split()])
+ECHANTILLON = sorted(sum(GROUPES.values(), []))
+# Réglages du mode projet, figés le 22 décembre 2026 sur le groupe « calage » avant d'ouvrir les autres jours :
+# prime d'équilibrage par MWh utile et par £ d'écart-type des prix, et part de l'achat-revente simulé vraiment obtenue.
+PROJET = dict(prime=1.1889926309005168, capture=0.7452456123361724)
 
 
 def _get(url, params=None):
@@ -101,16 +111,16 @@ def prix_marche():
                 ("from", f"{a}T00:00Z"), ("to", f"{b + UN}T00:00Z"), ("dataProviders", "APXMIDP")])["data"] if x["volume"] > 0]
             a = b + UN
         return out
-    return _garde("prix", f)
+    return _garde(f"prix_{FIN}", f)
 
 
-def compteurs(ids):
+def compteurs(ids, debut, fin):
     def f(k):
-        a, i, l = k         # l'interface s'arrête au tout début du dernier jour demandé, d'où un jour de plus
-        b = min(a + 6 * UN, FIN)
-        _garde(f"compteur_{a}_{i}", lambda: [(x["bmUnit"], x["settlementDate"], x["settlementPeriod"], x["quantity"]) for x in _get(
-            f"{ELEXON}/datasets/B1610/stream", [("settlementDateFrom", a), ("settlementDateTo", b + UN)] + _bmu(l)) if x["settlementDate"] <= str(b)])
-    _parallele(f, [(DEBUT + 7 * j * UN, i, l) for j in range((N + 6) // 7) for i, l in enumerate(_paquets(ids, 40))], "Compteurs")
+        a, i, l = k         # à l'heure d'été, l'interface oublie la première heure du premier jour et s'arrête au début du dernier : un jour de plus de chaque côté
+        b = min(a + 6 * UN, fin)
+        _garde(f"releve_{a}_{i}", lambda: [(x["bmUnit"], x["settlementDate"], x["settlementPeriod"], x["quantity"]) for x in _get(
+            f"{ELEXON}/datasets/B1610/stream", [("settlementDateFrom", a - UN), ("settlementDateTo", b + UN)] + _bmu(l)) if str(a) <= x["settlementDate"] <= str(b)])
+    _parallele(f, [(debut + 7 * j * UN, i, l) for j in range(((fin - debut).days + 7) // 7) for i, l in enumerate(_paquets(ids, 40))], "Compteurs")
 
 
 def equilibrage(ids):
@@ -131,7 +141,7 @@ def equilibrage(ids):
 
 
 def prix_reserves():
-    return _garde("prix_reserves", lambda: _sql(f"""SELECT distinct "auctionProduct" p,"clearingPrice" c,"deliveryStart" a from "{ENCHERES}"
+    return _garde(f"prix_reserves_{FIN}", lambda: _sql(f"""SELECT distinct "auctionProduct" p,"clearingPrice" c,"deliveryStart" a from "{ENCHERES}"
         where "auctionProduct" in ('DCL','DCH','DML','DMH','DRL','DRH') and "deliveryStart"<'{FIN + UN}'"""))
 
 
@@ -139,7 +149,7 @@ def reserves(m):
     """Réserves gagnées par les batteries le mois m, par pages espacées pour ménager NESO."""
     def f():
         out, dernier = [], 0
-        a, b = dt.datetime(2026, m, 1) - dt.timedelta(hours=2), dt.datetime(2026, m + 1, 1) - dt.timedelta(hours=2)
+        a, b = (dt.datetime.combine(x, dt.time()) - dt.timedelta(hours=2) for x in (dt.date(2026, m, 1), min(dt.date(2026 + m // 12, m % 12 + 1, 1), FIN + UN)))
         while True:
             l = _sql(f"""SELECT "_id" i,"auctionUnit" u,"auctionProduct" p,"executedQuantity" q,"clearingPrice" c,"deliveryStart" a from "{ENCHERES}" where
                 "technologyType"='Batteries' and "deliveryStart">='{a.isoformat()}' and "deliveryStart"<'{b.isoformat()}' and "_id">{dernier} order by "_id" limit 32000""")
@@ -153,22 +163,27 @@ def reserves(m):
 
 # --- réel -----------------------------------------------------------------------------------------------------------
 
+ABSENT = {}        # part des demi-heures sans relevé, par batterie et par jour
+
+
 def batteries(u):
     """Batteries dont le compteur est complet et qui bougent au moins neuf jours sur dix."""
     M = {}
-    for f in D.glob("compteur_*.json"):
+    for f in D.glob("releve_*.json"):
         for b, d, s, q in json.loads(f.read_text("utf-8")):
             if s <= 48:
                 M.setdefault(b, np.full((N, 48), np.nan))[(dt.date.fromisoformat(d) - DEBUT).days, s - 1] = q
     par_id, out = {x["elexonBmUnit"]: x for x in u.values()}, []
     for b, m in sorted(M.items()):
-        P, plein, m = float(par_id[b]["generationCapacity"] or 0), 1 - np.isnan(m).mean(), np.nan_to_num(m)
+        ABSENT[b] = np.isnan(m).mean(1)
+        P, plein, m = float(par_id[b]["generationCapacity"] or 0), 1 - np.isnan(m[:N_SEL]).mean(), np.nan_to_num(m)
+        tout, m = m, m[:N_SEL]
         if P < 5 or m.max() <= 0 or m.min() >= 0:
             continue
         c = np.r_[0, np.cumsum(m)]        # plus longue décharge nette en 48 h : l'énergie utile, faute de fiche technique publique
-        utile = np.quantile([(c[k:k + 97] - np.minimum.accumulate(c[k:k + 97])).max() for k in range(0, (N - 1) * 48, 48)], .98)
-        out.append(dict(id=b, nom=par_id[b]["bmUnitName"], mw=P, utile_h=float(utile / P), rendement=float(m[m > 0].sum() / -m[m < 0].sum()),
-                        garde=bool(plein > .98 and (abs(m).sum(1) > .05 * P).mean() > .9), m=m))
+        utile = np.quantile([(c[k:k + 97] - np.minimum.accumulate(c[k:k + 97])).max() for k in range(0, (N_SEL - 1) * 48, 48)], .98)
+        out.append(dict(id=b, nom=(par_id[b]["bmUnitName"] or b).strip(), mw=P, utile_h=float(utile / P), rendement=float(m[m > 0].sum() / -m[m < 0].sum()),
+                        garde=bool(plein > .98 and (abs(m).sum(1) > .05 * P).mean() > .9), m=tout))
     return out
 
 
@@ -210,106 +225,146 @@ def reel(bat, u, prix, jours):
     return postes, autre
 
 
-# --- Voltalon -------------------------------------------------------------------------------------------------------
+# --- simulations -----------------------------------------------------------------------------------------------------
 
-def jours_voltalon(prix):
-    """Entrées du moteur, par jour EFA (23 h à 23 h, six blocs de 4 h comme les réserves britanniques).
-
-    FCR = Dynamic Moderation (30 min d'énergie, comme la FCR) ; aFRR = Dynamic Containment (15 min), sans activation."""
-    p, r = {int(_instant(t).timestamp()): x for t, x in prix}, {}
-    for x in prix_reserves():
-        r.setdefault(int(dt.datetime.fromisoformat(x["a"]).replace(tzinfo=UTC).timestamp()), {})[x["p"]] = float(x["c"])
-    J, d, blocs = {}, HISTORIQUE + UN, np.arange(96) // 16
-    while d <= FIN:
-        a, b = (int(dt.datetime.combine(x, dt.time(23), LONDRES).timestamp()) for x in (d - UN, d))
-        h = [p.get(t) for t in range(a, b, 1800)]
-        if len(h) == 48 and h.count(None) <= 2:
-            ok = np.array([x is not None for x in h])
-            J[d] = {"da": np.repeat(np.interp(np.arange(48), np.flatnonzero(ok), [x for x in h if x is not None]), 2)}
-            l = [r.get(a + 14400 * k, {}) for k in range(6)]
-            if all(len(x) == 6 for x in l):
-                J[d]["r"] = {k: np.array([x[k] for x in l]) for k in l[0]}
-        d += UN
-    prev, out, z = marcher(J), [], np.zeros(96)
-    serie = lambda da, R: dict(da=da, id=da, fcr=(R["DML"] + R["DMH"])[blocs], up=R["DCL"][blocs], dn=R["DCH"][blocs],
-                               act_up=da, act_dn=da, tau_up=z, tau_dn=z)
-    for d in ECHANTILLON:
-        passe = [J[x]["r"] for k in range(1, 8) if "r" in J.get(x := d - k * UN, {})]
-        if "r" in J.get(d, {}) and d in prev and passe and d - UN in J:
-            moy = {k: np.mean([x[k] for x in passe], 0) for k in passe[0]}
-            out.append(dict(date=d, blocs=blocs.tolist(), graine=0, pv=z, reel=serie(J[d]["da"], J[d]["r"]), prevu=serie(prev[d], moy),
-                            veille=serie(J[d - UN]["da"], moy), id_vu=prev[d]))
-    return out
+DUREES = (.5, .75, 1, 1.25, 1.5, 2, 2.25, 2.5, 3)                     # heures nominales simulées, entre lesquelles on interpole
+COURTES, LONGUES = (.5, 1, 1.6), (1.6, 2.2, 2.8)
+SATURATION = dict(standard=1, saturation_30=.3, saturation_10=.1)
 
 
-def _tache(x):
-    moteur.H_AFRR = .25         # 15 minutes d'énergie derrière chaque MW de Dynamic Containment
-    a, h, J, mode = x
-    return moteur.lot((a, h, J, mode, None))[0].sum(2) / a["puissance_mw"]
+def _lot(t):
+    return moteur.lot(t)[0].sum(2) / t[0]["puissance_mw"]
 
 
-DUREES = (.5, .75, 1, 1.25, 1.5, 2, 2.25, 2.5, 3)
-TOUT, ENERGIE = ["DA", "ID", "FCR", "aFRR"], ["DA", "ID"]
-CAS = {"central": ("central", TOUT, 1), "plafond": ("plafond", TOUT, 1), "energie_seule": ("central", ENERGIE, 1),
-       "saturation_30": ("central", TOUT, .3), "saturation_10": ("central", TOUT, .1)}
+def _actif(e):
+    a = Actif(tarif_soutirage=0).model_dump()
+    return dict(a, energie_mwh=a["puissance_mw"] * e)
 
 
-def simuler(J, durees):
-    """{cas: revenu [batterie, jour, produit]}, interpolé entre des durées de stockage types."""
-    T = [(Actif(energie_mwh=10 * e, marches=m, tarif_soutirage=0).model_dump(), dict(Hypotheses().model_dump(), acces_reserves=k), J, mode)
-         for mode, m, k in CAS.values() for e in DUREES]
+def _interpole(R, noeuds, d):
+    i = int(np.clip(np.searchsorted(noeuds, d) - 1, 0, len(noeuds) - 2))
+    w = np.clip((d - noeuds[i]) / (noeuds[i + 1] - noeuds[i]), 0, 1)
+    return R[i] * (1 - w) + R[i + 1] * w
+
+
+def simuler(J, bat, volumes):
+    """standard : {cas: [batterie, jour, produit]} ; britannique : (réserves, achat-revente) avec la part de réserve de chaque type de batterie."""
+    h, d = dict(Hypotheses().model_dump(), heures_afrr=gb.HEURES_DC), np.array([b["utile_h"] for b in bat]) / gb._utile(_actif(1))
+    jours, c = [j["date"] for j in J], np.array([gb.longue(b["utile_h"]) for b in bat])
+    P = [gb.parts(volumes[k], jours, sum(b["mw"] for b, x in zip(bat, c) if x == k)) for k in (0, 1)]
+    paquets = _paquets(J, 32)
+    T = [(_actif(e), dict(h, acces_reserves=s), l, "central", None) for s in SATURATION.values() for e in DUREES for l in paquets]
+    n = len(T)
+    T += [t for k, noeuds in enumerate((COURTES, LONGUES)) for e in noeuds for t in gb.taches(_actif(e), J, P[k])]
     with ProcessPoolExecutor(5) as ex:
-        R = np.array(list(ex.map(_tache, T))).reshape(len(CAS), len(DUREES), len(J), -1)
-    out = {}
-    for n, g in zip(CAS, R):
-        i = np.clip(np.searchsorted(DUREES, durees) - 1, 0, len(DUREES) - 2)
-        b = np.array(DUREES)
-        w = np.clip((durees - b[i]) / (b[i + 1] - b[i]), 0, 1)[:, None, None]
-        out[n] = g[i] * (1 - w) + g[i + 1] * w
-    return out
+        R = list(ex.map(_lot, T, chunksize=4))
+    S = np.array([np.concatenate(R[i:i + len(paquets)]) for i in range(0, n, len(paquets))]).reshape(len(SATURATION), len(DUREES), len(J), -1)
+    B = np.concatenate(R[n:]).reshape(2, 3, len(J), -1)
+    standard = {k: np.array([_interpole(s, DUREES, x) for x in d]) for k, s in zip(SATURATION, S)}
+    x = np.array([_interpole(B[k], (COURTES, LONGUES)[k], e) for k, e in zip(c, d)])
+    res = x[:, :, 2:4].sum(2)
+    return standard, res, x.sum(2) - res
+
+
+# --- comparaison ----------------------------------------------------------------------------------------------------
+
+r3 = lambda x: round(float(x), 3)
+
+
+def note(mw, reel, res_reel, sim, res_sim):
+    """Total et réserves en £/MW/an, puis erreurs : relatives au revenu réel moyen, pondérées par la puissance."""
+    an = lambda x: round(float(mw @ x.mean(1) / mw.sum() * 365))
+    a, b, x, y = mw @ reel, mw @ sim, reel.mean(1), sim.mean(1)
+    q = np.random.default_rng(0).integers(0, len(a), (4000, len(a)))
+    tir = a[q].sum(1) / b[q].sum(1)
+    return dict(total=an(sim), reserves=an(res_sim), energie_et_equilibrage=an(sim - res_sim), reel_sur_simule=r3(a.sum() / b.sum()),
+                intervalle_95=[r3(z) for z in np.quantile(tir, [.025, .975])], erreur_par_jour=r3(((a - b) ** 2).mean() ** .5 / a.mean()),
+                erreur_par_batterie=r3((mw @ (x - y) ** 2 / mw.sum()) ** .5 / (mw @ x / mw.sum())),
+                par_batterie_10_50_90=[r3(z) for z in np.quantile(x / y, [.1, .5, .9])],
+                correlation_entre_jours=r3(np.corrcoef(a, b)[0, 1]), correlation_entre_batteries=r3(np.corrcoef(x, y)[0, 1]))
 
 
 def main():
     D.mkdir(parents=True, exist_ok=True)
     u, brut = unites(), prix_marche()
-    ids = sorted({x["elexonBmUnit"] for x in u.values()})
-    compteurs(ids)
+    compteurs(sorted({x["elexonBmUnit"] for x in u.values()}), DEBUT, SELECTION)
     toutes = batteries(u)
-    bat = [b for b in toutes if b["garde"]]
-    equilibrage([b["id"] for b in bat])
-    prix = np.full((N, 48), np.nan)
-    for t, x in brut:
-        i, s = _case(_instant(t))
-        if 0 <= i < N:
-            prix[i, s] = x
-    prix = np.where(np.isnan(prix), np.nanmean(prix, 1, keepdims=True), prix)
-    J = jours_voltalon(brut)
+    ids = [b["id"] for b in toutes if b["garde"]]
+    compteurs(ids, SELECTION + UN, FIN)
+    bat = [b for b in batteries(u) if b["id"] in set(ids)]
+    equilibrage(ids)
+    absent = np.mean([ABSENT[b] for b in ids], 0)
+    J = [j for j in gb.entrees(brut, prix_reserves(), ECHANTILLON, HISTORIQUE, FIN) if absent[(j["date"] - DEBUT).days] < .02]
     jours = [j["date"] for j in J]
-    postes, autre = reel(bat, u, prix, jours)
-    a, mw = Actif(), np.array([b["mw"] for b in bat])
-    durees = np.array([b["utile_h"] for b in bat]) / ((a.soc_max - a.soc_min) * a.rendement ** .5)     # même énergie utile que mesurée
-    sim, total = simuler(J, durees), sum(postes.values())
-    an = 365 / len(jours)
-    res = [moteur.PROD.index(p) for p in ("FCR", "aFRR capacité")]
-    ratio = lambda x, y: float((x.sum(1) @ mw) / (y.sum(1) @ mw))
-    c, rng = sim["central"].sum(2), np.random.default_rng(0)
-    tir = [ratio(total[:, q], c[:, q]) for q in rng.integers(0, len(jours), (2000, len(jours)))]
-    par_bat = total.sum(1) / c.sum(1)
-    r3 = lambda x: round(float(x), 3)
+    prix = np.full((N, 48), np.nan)
+    prix[[(d - DEBUT).days for d in jours]] = gb.prix_par_jour(brut, jours)
+    postes, autre = reel(bat, u, np.nan_to_num(prix), jours)
+    mw, utile = (np.array([b[k] for b in bat]) for k in ("mw", "utile_h"))
+    total, reserves_reel = sum(postes.values()), postes["reserve_frequence"] + postes["autres_reserves"]
+    energie = total - reserves_reel
 
-    def groupe(s):
-        m = lambda x: round(float(x.sum(1)[s] @ mw[s] / mw[s].sum() * an))
-        return dict(batteries=int(s.sum()), reel=dict(total=m(total), energie_et_equilibrage=m(postes["energie"] + postes["ecart"] + postes["equilibrage"]),
-                                                      reserves=m(postes["reserve_frequence"] + postes["autres_reserves"])),
-                    voltalon={n: dict(total=m(x.sum(2)), reserves=m(x[:, :, res].sum(2))) for n, x in sim.items()})
-    dech = np.array([np.clip(b["m"], 0, None).sum() for b in bat])
-    out = dict(periode=[str(jours[0]), str(jours[-1])], jours=len(jours), batteries=len(bat), batteries_avec_compteur=len(toutes), mw=round(float(mw.sum())),
+    # réserves : volumes par type de batterie, et par batterie
+    ix, ng, lignes = {b["id"]: i for i, b in enumerate(bat)}, {k: v["elexonBmUnit"] for k, v in u.items()}, [[] for _ in bat]
+    for m in range(DEBUT.month, FIN.month + 1):
+        for x, p, q, c, a in reserves(m):
+            if ng.get(x) in ix:
+                lignes[ix[ng[x]]].append((p, q, a, c))
+    volumes = [[(p, q, a) for i, l in enumerate(lignes) if gb.longue(utile[i]) == k for p, q, a, _ in l] for k in (0, 1)]
+    C = gb.grille([(p, c, a) for m in range(DEBUT.month, FIN.month + 1) for _, p, q, c, a in reserves(m)], DEBUT, N, "prix")
+    V = [gb.grille([x[:3] for x in l], DEBUT, N, "somme") for l in lignes]
+    standard, res, arb = simuler(J, bat, volumes)
+    agit = utile[:, None] * np.nanstd(prix[[(d - DEBUT).days for d in jours]], 1)
+    projet = res + PROJET["capture"] * arb + PROJET["prime"] * agit
+
+    # batteries existantes : chaque jour est prévu avec les seuls jours antérieurs d'au moins une semaine
+    X, groupe = np.array([arb, agit]), np.array([next(g for g, l in GROUPES.items() if d in l) for d in jours])
+    AVANT = dict(calage=("calage",), automne=("calage",), decembre=("calage", "automne"), scelles=("calage", "automne"))
+    hab = np.array([[gb.habitudes(v, C, (d - DEBUT).days, w) if (d - DEBUT).days >= 2 else 0 for d in jours] for v, w in zip(V, mw)])
+    exist = np.full(total.shape, np.nan)
+    for t, d in enumerate(jours):
+        p = [k for k, x in enumerate(jours) if groupe[k] in AVANT[groupe[t]] and (d - x).days >= gb.RETARD]
+        if len(p) >= gb.JOURS_MIN:
+            b, s = gb.caler(X[:, :, p], energie[:, p], mw)
+            exist[:, t] = hab[:, t] + np.tensordot(b, X[:, :, t], 1) * s
+
+    SERVI = dict(calage=["projet", "existante"], automne=["existante"], decembre=["existante"], scelles=[])
+    def comparer(q):
+        an = lambda x: round(float(mw @ x[:, q].mean(1) / mw.sum() * 365))
+        r = dict(jours=int(q.sum()), reel=dict(total=an(total), reserves=an(reserves_reel), energie_et_equilibrage=an(energie)),
+                 standard=note(mw, total[:, q], reserves_reel[:, q], standard["standard"].sum(2)[:, q], standard["standard"][:, :, 2:4].sum(2)[:, q]),
+                 projet=note(mw, total[:, q], reserves_reel[:, q], projet[:, q], res[:, q]))
+        z = q & ~np.isnan(exist[0])
+        if z.any():
+            r["existante"] = dict(jours=int(z.sum()), reel=round(float(mw @ total[:, z].mean(1) / mw.sum() * 365)),
+                                  **note(mw, total[:, z], reserves_reel[:, z], exist[:, z], hab[:, z]))
+        return r
+    G = {g: dict(comparer(groupe == g), a_servi_a_regler=SERVI[g]) for g in GROUPES}
+    par_type = lambda s, q: {n: round(float(mw[s] @ x[s][:, q].mean(1) / mw[s].sum() * 365)) for n, x in dict(
+        reel=total, reel_reserves=reserves_reel, projet=projet, projet_reserves=res, standard=standard["standard"].sum(2),
+        standard_reserves=standard["standard"][:, :, 2:4].sum(2), **{k: v.sum(2) for k, v in standard.items() if k != "standard"}).items()}
+    q = groupe == "calage"
+    dech = np.array([np.clip(b["m"][:N_SEL], 0, None).sum() for b in bat])
+    out = dict(periode=[str(jours[0]), str(jours[-1])], batteries=len(bat), batteries_avec_compteur=len(toutes), mw=round(float(mw.sum())),
                unite="£/MW/an, moyenne pondérée par la puissance", rendement_mesure=r3(dech.sum() / sum(x / b["rendement"] for x, b in zip(dech, bat))),
-               rendement_voltalon=a.rendement, reel_sur_central=r3(ratio(total, c)), intervalle_95=[r3(x) for x in np.quantile(tir, [.025, .975])],
-               reel_sur_central_autre_methode=r3(ratio(autre, c)), par_batterie_10_50_90=[r3(x) for x in np.quantile(par_bat, [.1, .5, .9])],
-               correlation_entre_batteries=r3(np.corrcoef(total.sum(1), c.sum(1))[0, 1]), correlation_entre_jours=r3(np.corrcoef(mw @ total, mw @ c)[0, 1]),
-               toutes=groupe(durees > 0), environ_1h=groupe(durees < 1.4), environ_2h=groupe(durees >= 1.4))
-    (Path(__file__).parent / "resultats.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", "utf-8", newline="\n")
+               reel_sur_standard_autre_methode=r3((mw @ autre[:, q]).sum() / (mw @ standard["standard"].sum(2)[:, q]).sum()),
+               groupes=G, hors_calage={k: v for k, v in comparer(groupe != "calage").items() if k != "existante"},
+               calage_environ_1h=dict(batteries=int((utile < gb.DUREE_LONGUE).sum()), **par_type(utile < gb.DUREE_LONGUE, q)),
+               calage_environ_2h=dict(batteries=int((utile >= gb.DUREE_LONGUE).sum()), **par_type(utile >= gb.DUREE_LONGUE, q)))
+    ecrire = lambda p, x, **k: p.write_text(json.dumps(x, ensure_ascii=False, **k) + "\n", "utf-8", newline="\n")
+    ecrire(Path(__file__).parent / "resultats.json", out, indent=1)
+
+    # réglages livrés avec le logiciel : même calcul, sur tous les jours disponibles
+    b, s = gb.caler(X, energie, mw)
+    noms = {}
+    for k, v in ng.items():
+        noms.setdefault(v, []).append(k)
+    clefs = ("jours", "reel_sur_simule", "intervalle_95", "erreur_par_jour", "erreur_par_batterie", "par_batterie_10_50_90")
+    ecrire(RACINE / "voltalon" / "britannique.json", dict(
+        source="Contains BMRS data © Elexon Limited copyright and database right 2026. Supported by National Energy SO Open Data.",
+        projet=PROJET, existante=dict(arbitrage=float(b[0]), agitation=float(b[1])),
+        precision=dict(projet={k: (out["hors_calage"]["projet"] | dict(jours=out["hors_calage"]["jours"]))[k] for k in clefs}, existante={k: G["scelles"]["existante"][k] for k in clefs}),
+        batteries=[dict(id=x["id"], nom=x["nom"], unites=sorted(noms[x["id"]]), mw=x["mw"], utile_h=round(x["utile_h"], 3), echelle=r3(e))
+                   for x, e in sorted(zip(bat, s), key=lambda z: z[0]["nom"].lower())]), indent=0)
     print(json.dumps(out, indent=1, ensure_ascii=False))
 
 

@@ -49,7 +49,7 @@ def textes():
     ref = json.loads((R / "references.json").read_text("utf-8"))
     T |= {*modeles.ZONES.values(), *marche.SERIES.values(), *modeles.PRODUITS, modeles.Actif().nom, ref["parc"]["date"]}
     T |= {x[k] for g in ("mensuel", "annuel") for x in ref[g] for k in ("nom", "note")}
-    for f in ("etudes", "finance", "marche", "modeles", "app"):     # messages et libellés renvoyés par les calculs
+    for f in ("etudes", "finance", "marche", "modeles", "app", "britannique"):     # messages et libellés renvoyés par les calculs
         a = ast.parse((R / f"{f}.py").read_text("utf-8"))
         for n in ast.walk(a):
             if isinstance(n, ast.Call) and getattr(n.func, "id", "") in ("ValueError", "bilan", "JSONResponse"):

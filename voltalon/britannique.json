@@ -1,0 +1,1045 @@
+{
+"source": "Contains BMRS data © Elexon Limited copyright and database right 2026. Supported by National Energy SO Open Data.",
+"projet": {
+"prime": 1.1889926309005168,
+"capture": 0.7452456123361724
+},
+"existante": {
+"arbitrage": 0.3549865563519627,
+"agitation": 1.4675339155675173
+},
+"precision": {
+"projet": {
+"jours": 73,
+"reel_sur_simule": 0.963,
+"intervalle_95": [
+0.846,
+1.077
+],
+"erreur_par_jour": 0.515,
+"erreur_par_batterie": 0.33,
+"par_batterie_10_50_90": [
+0.549,
+0.958,
+1.373
+]
+},
+"existante": {
+"jours": 27,
+"reel_sur_simule": 1.087,
+"intervalle_95": [
+0.985,
+1.185
+],
+"erreur_par_jour": 0.253,
+"erreur_par_batterie": 0.191,
+"par_batterie_10_50_90": [
+0.869,
+1.048,
+1.356
+]
+}
+},
+"batteries": [
+{
+"id": "2__BFLEX004",
+"nom": "2__BFLEX004",
+"unites": [
+"AG-BFLX04"
+],
+"mw": 49.0,
+"utile_h": 0.904,
+"echelle": 1.162
+},
+{
+"id": "2__DUKPR008",
+"nom": "2__DUKPR008",
+"unites": [
+"AG-DUKP08"
+],
+"mw": 20.0,
+"utile_h": 1.301,
+"echelle": 0.523
+},
+{
+"id": "2__GANGE001",
+"nom": "2__GANGE001",
+"unites": [
+"AG-GLIM01"
+],
+"mw": 50.0,
+"utile_h": 1.927,
+"echelle": 0.993
+},
+{
+"id": "2__GCMRO001",
+"nom": "2__GCMRO001",
+"unites": [
+"BUXTB-1"
+],
+"mw": 16.379,
+"utile_h": 1.919,
+"echelle": 1.536
+},
+{
+"id": "2__GCMRO002",
+"nom": "2__GCMRO002",
+"unites": [
+"WTRSB-1"
+],
+"mw": 14.0,
+"utile_h": 1.914,
+"echelle": 1.55
+},
+{
+"id": "2__HANGE002",
+"nom": "2__HANGE002",
+"unites": [
+"AG-HLIM02"
+],
+"mw": 50.0,
+"utile_h": 0.535,
+"echelle": 0.146
+},
+{
+"id": "2__HANGE003",
+"nom": "2__HANGE003",
+"unites": [
+"AG-HLIM03"
+],
+"mw": 49.813,
+"utile_h": 1.061,
+"echelle": 0.744
+},
+{
+"id": "2__HANGE004",
+"nom": "2__HANGE004",
+"unites": [
+"AG-HLIM04"
+],
+"mw": 49.335,
+"utile_h": 0.804,
+"echelle": 0.763
+},
+{
+"id": "2__HIMPO002",
+"nom": "2__HIMPO002",
+"unites": [
+"HSSE01"
+],
+"mw": 49.197,
+"utile_h": 1.831,
+"echelle": 0.929
+},
+{
+"id": "2__LANGE002",
+"nom": "2__LANGE002",
+"unites": [
+"AG-LLIM02"
+],
+"mw": 50.0,
+"utile_h": 0.289,
+"echelle": 0.501
+},
+{
+"id": "E_ARNKB-1",
+"nom": "AR0006-BLOX",
+"unites": [
+"ARNKB-1"
+],
+"mw": 41.66,
+"utile_h": 0.859,
+"echelle": 0.911
+},
+{
+"id": "E_BLKPB-1",
+"nom": "Blackpool",
+"unites": [
+"BLKPB-1"
+],
+"mw": 25.3,
+"utile_h": 1.914,
+"echelle": 0.894
+},
+{
+"id": "E_BRETB-2",
+"nom": "Brentwood BESS",
+"unites": [
+"BRETB-2"
+],
+"mw": 48.987,
+"utile_h": 0.752,
+"echelle": 0.314
+},
+{
+"id": "E_BROAB-1",
+"nom": "Broadditch Battery",
+"unites": [
+"BROAB-1"
+],
+"mw": 11.0,
+"utile_h": 1.876,
+"echelle": 0.982
+},
+{
+"id": "E_BROFB-1",
+"nom": "Brook Farm BESS",
+"unites": [
+"BROFB-1"
+],
+"mw": 44.0,
+"utile_h": 0.9,
+"echelle": 0.414
+},
+{
+"id": "E_BROXB-1",
+"nom": "BroxburnBattery",
+"unites": [
+"BROXB-1"
+],
+"mw": 50.0,
+"utile_h": 2.267,
+"echelle": 0.979
+},
+{
+"id": "T_BLPFB-1",
+"nom": "Bulphan Fen Warley Green BESS",
+"unites": [
+"BLPFB-1"
+],
+"mw": 52.0,
+"utile_h": 1.894,
+"echelle": 0.969
+},
+{
+"id": "E_BURWB-2",
+"nom": "Burwell 1",
+"unites": [
+"BURWB-2"
+],
+"mw": 40.0,
+"utile_h": 1.825,
+"echelle": 0.168
+},
+{
+"id": "E_CRSSB-1",
+"nom": "Carnegie Road 1",
+"unites": [
+"CRSSB-1"
+],
+"mw": 20.0,
+"utile_h": 0.538,
+"echelle": 0.448
+},
+{
+"id": "E_CATHB-1",
+"nom": "CathkinBattery",
+"unites": [
+"CATHB-1"
+],
+"mw": 49.9,
+"utile_h": 2.257,
+"echelle": 0.99
+},
+{
+"id": "E_CHAPB-1",
+"nom": "Chapel Farm BESS",
+"unites": [
+"CHAPB-1"
+],
+"mw": 50.169,
+"utile_h": 1.752,
+"echelle": 1.073
+},
+{
+"id": "E_CLAYB-2",
+"nom": "ClayTye Farm 2 Battery Storage",
+"unites": [
+"CLAYB-2"
+],
+"mw": 49.5,
+"utile_h": 1.703,
+"echelle": 1.025
+},
+{
+"id": "E_CONTB-1",
+"nom": "Contego Battery",
+"unites": [
+"CONTB-1"
+],
+"mw": 35.8,
+"utile_h": 1.36,
+"echelle": 0.822
+},
+{
+"id": "E_CUPAB-1",
+"nom": "Coupar Battery Storage",
+"unites": [
+"CUPAB-1"
+],
+"mw": 41.314,
+"utile_h": 1.841,
+"echelle": 1.352
+},
+{
+"id": "E_DOLLB-1",
+"nom": "Dollymans Storage",
+"unites": [
+"DOLLB-1"
+],
+"mw": 102.0,
+"utile_h": 1.914,
+"echelle": 0.814
+},
+{
+"id": "E_GRFLB-1",
+"nom": "E_GRFLB-1",
+"unites": [
+"GRFLB-1"
+],
+"mw": 40.0,
+"utile_h": 0.891,
+"echelle": 0.837
+},
+{
+"id": "2__LECOT003",
+"nom": "ECOT_VPP_22",
+"unites": [
+"AG-REC05L"
+],
+"mw": 10.0,
+"utile_h": 0.902,
+"echelle": 0.533
+},
+{
+"id": "2__GLOND005",
+"nom": "EDF Aggregate Midlands 2",
+"unites": [
+"AG-GEDF05"
+],
+"mw": 24.0,
+"utile_h": 1.717,
+"echelle": 1.089
+},
+{
+"id": "2__HLOND002",
+"nom": "EDFE Aggregate S Eng 02",
+"unites": [
+"AG-HEDF02"
+],
+"mw": 52.0,
+"utile_h": 1.885,
+"echelle": 1.091
+},
+{
+"id": "E_ERSKB-1",
+"nom": "Erskine BESS",
+"unites": [
+"ERSKB-1"
+],
+"mw": 32.0,
+"utile_h": 1.898,
+"echelle": 0.65
+},
+{
+"id": "E_FARNB-1",
+"nom": "Farnham BESS",
+"unites": [
+"FARNB-1"
+],
+"mw": 20.0,
+"utile_h": 1.821,
+"echelle": 0.908
+},
+{
+"id": "T_FERRB-1",
+"nom": "Ferrybridge BESS BMU-1",
+"unites": [
+"FERRB-1"
+],
+"mw": 76.0,
+"utile_h": 1.978,
+"echelle": 1.243
+},
+{
+"id": "T_FERRB-2",
+"nom": "Ferrybridge BESS BMU-2",
+"unites": [
+"FERRB-2"
+],
+"mw": 76.0,
+"utile_h": 1.996,
+"echelle": 1.134
+},
+{
+"id": "E_GRCRB-1",
+"nom": "Gerrards Cross BESS",
+"unites": [
+"GRCRB-1"
+],
+"mw": 21.081,
+"utile_h": 0.876,
+"echelle": 0.597
+},
+{
+"id": "2__FBPGM002",
+"nom": "Hawthorn Pit BESS",
+"unites": [
+"FBPG02"
+],
+"mw": 60.0,
+"utile_h": 1.609,
+"echelle": 1.1
+},
+{
+"id": "E_BHOLB-1",
+"nom": "Holes Bay Battery",
+"unites": [
+"BHOLB-1"
+],
+"mw": 7.12,
+"utile_h": 1.786,
+"echelle": 0.964
+},
+{
+"id": "E_BARNB-1",
+"nom": "Hunningley Stairfoot BESS",
+"unites": [
+"BARNB-1"
+],
+"mw": 44.0,
+"utile_h": 0.812,
+"echelle": 0.369
+},
+{
+"id": "E_ILMEB-1",
+"nom": "Ilmer Lane BESS",
+"unites": [
+"ILMEB-1"
+],
+"mw": 49.5,
+"utile_h": 1.884,
+"echelle": 1.115
+},
+{
+"id": "E_JAMBB-1",
+"nom": "Jamesfield 1 Battery Storage",
+"unites": [
+"JAMBB-1"
+],
+"mw": 30.0,
+"utile_h": 1.784,
+"echelle": 1.362
+},
+{
+"id": "E_JAMBB-2",
+"nom": "Jamesfield 2 Battery Storage",
+"unites": [
+"JAMBB-2"
+],
+"mw": 19.0,
+"utile_h": 1.842,
+"echelle": 1.332
+},
+{
+"id": "E_STALB-1",
+"nom": "KXP Immingham BESS",
+"unites": [
+"STALB-1"
+],
+"mw": 80.844,
+"utile_h": 2.071,
+"echelle": 1.206
+},
+{
+"id": "T_LKSDB-1",
+"nom": "Lakeside  BESS",
+"unites": [
+"LKSDB-1"
+],
+"mw": 105.0,
+"utile_h": 1.802,
+"echelle": 1.305
+},
+{
+"id": "T_LARKB-1",
+"nom": "Larks Green Battery Storage",
+"unites": [
+"LARKB-1"
+],
+"mw": 52.0,
+"utile_h": 1.87,
+"echelle": 1.072
+},
+{
+"id": "E_LITRB-1",
+"nom": "Little Raith BESS",
+"unites": [
+"LITRB-1"
+],
+"mw": 50.0,
+"utile_h": 1.815,
+"echelle": 1.16
+},
+{
+"id": "T_NTRVB-1",
+"nom": "Native River",
+"unites": [
+"NTRVB-1"
+],
+"mw": 57.0,
+"utile_h": 2.289,
+"echelle": 0.856
+},
+{
+"id": "E_NEWPB-1",
+"nom": "Newport BESS",
+"unites": [
+"NEWPB-1"
+],
+"mw": 20.933,
+"utile_h": 1.649,
+"echelle": 1.165
+},
+{
+"id": "E_NEWTB-1",
+"nom": "Newton wood BESS",
+"unites": [
+"NEWTB-1"
+],
+"mw": 52.0,
+"utile_h": 0.783,
+"echelle": 0.372
+},
+{
+"id": "E_NTAWB-1",
+"nom": "North Tawton BESS",
+"unites": [
+"NTAWB-1"
+],
+"mw": 32.0,
+"utile_h": 1.802,
+"echelle": 0.722
+},
+{
+"id": "T_OCHLB-1",
+"nom": "Ocker Hill",
+"unites": [
+"OCHLB-1"
+],
+"mw": 58.0,
+"utile_h": 2.397,
+"echelle": 1.341
+},
+{
+"id": "E_OLDHB-1",
+"nom": "Oldham BESS",
+"unites": [
+"OLDHB-1"
+],
+"mw": 20.0,
+"utile_h": 0.884,
+"echelle": 0.465
+},
+{
+"id": "E_PILLB-1",
+"nom": "Pillswood 1 Battery Storage",
+"unites": [
+"PILLB-1"
+],
+"mw": 49.9,
+"utile_h": 1.849,
+"echelle": 1.452
+},
+{
+"id": "E_PILLB-2",
+"nom": "Pillswood 2 Battery Storage",
+"unites": [
+"PILLB-2"
+],
+"mw": 49.9,
+"utile_h": 1.811,
+"echelle": 1.522
+},
+{
+"id": "T_BUSTB-1",
+"nom": "Pivot Power Bustleholme",
+"unites": [
+"BUSTB-1"
+],
+"mw": 52.237,
+"utile_h": 1.74,
+"echelle": 0.972
+},
+{
+"id": "T_COVNB-1",
+"nom": "Pivot Power Coventry",
+"unites": [
+"COVNB-1"
+],
+"mw": 50.449,
+"utile_h": 1.723,
+"echelle": 1.061
+},
+{
+"id": "E_POTES-1",
+"nom": "Port of Tyne Energy Storage",
+"unites": [
+"POTES-1"
+],
+"mw": 35.0,
+"utile_h": 0.513,
+"echelle": 0.089
+},
+{
+"id": "T_RICHB-1",
+"nom": "Richborough Energy Park 1",
+"unites": [
+"RICHB-1"
+],
+"mw": 49.9,
+"utile_h": 0.883,
+"echelle": 0.68
+},
+{
+"id": "T_RICHB-2",
+"nom": "Richborough Energy Park 2",
+"unites": [
+"RICHB-2"
+],
+"mw": 49.9,
+"utile_h": 0.895,
+"echelle": 0.593
+},
+{
+"id": "E_ROARB-1",
+"nom": "Roaring Hill BESS",
+"unites": [
+"ROARB-1"
+],
+"mw": 50.0,
+"utile_h": 1.929,
+"echelle": 1.149
+},
+{
+"id": "E_ROOSB-1",
+"nom": "Roosecote BESS",
+"unites": [
+"ROOSB-1"
+],
+"mw": 49.0,
+"utile_h": 0.343,
+"echelle": -0.539
+},
+{
+"id": "E_SKELB-1",
+"nom": "Skelmersdale Battery",
+"unites": [
+"SKELB-1"
+],
+"mw": 49.9,
+"utile_h": 1.715,
+"echelle": 1.084
+},
+{
+"id": "2__ASTAT009",
+"nom": "STAT_A10",
+"unites": [
+"AG-ASTK09"
+],
+"mw": 12.0,
+"utile_h": 2.255,
+"echelle": 0.619
+},
+{
+"id": "2__ASTAT005",
+"nom": "STAT_A6",
+"unites": [
+"AG-ASTK05"
+],
+"mw": 53.115,
+"utile_h": 0.729,
+"echelle": 0.374
+},
+{
+"id": "2__ASTAT008",
+"nom": "STAT_A9",
+"unites": [
+"AG-ASTK08"
+],
+"mw": 16.0,
+"utile_h": 1.654,
+"echelle": 0.652
+},
+{
+"id": "2__GSTAT009",
+"nom": "STAT_G10",
+"unites": [
+"AG-GSTK09"
+],
+"mw": 16.389,
+"utile_h": 1.339,
+"echelle": 0.384
+},
+{
+"id": "2__GSTAT016",
+"nom": "STAT_G17",
+"unites": [
+"AG-GSTK16"
+],
+"mw": 8.0,
+"utile_h": 1.08,
+"echelle": 0.616
+},
+{
+"id": "2__HSTAT001",
+"nom": "STAT_H2",
+"unites": [
+"AG-HSTK01"
+],
+"mw": 100.0,
+"utile_h": 0.402,
+"echelle": 0.412
+},
+{
+"id": "2__HSTAT002",
+"nom": "STAT_H3",
+"unites": [
+"AG-HSTK02"
+],
+"mw": 52.237,
+"utile_h": 0.831,
+"echelle": 0.532
+},
+{
+"id": "2__HSTAT007",
+"nom": "STAT_H8",
+"unites": [
+"AG-HSTK07"
+],
+"mw": 40.0,
+"utile_h": 1.315,
+"echelle": 0.811
+},
+{
+"id": "2__MSTAT001",
+"nom": "STAT_M2",
+"unites": [
+"AG-MSTK01"
+],
+"mw": 50.0,
+"utile_h": 0.986,
+"echelle": 0.527
+},
+{
+"id": "2__MSTAT005",
+"nom": "STAT_M6",
+"unites": [
+"AG-MSTK05"
+],
+"mw": 8.0,
+"utile_h": 1.868,
+"echelle": 0.854
+},
+{
+"id": "T_SUNDB-1",
+"nom": "SUNDON BESS",
+"unites": [
+"SUNDB-1"
+],
+"mw": 50.246,
+"utile_h": 1.83,
+"echelle": 1.021
+},
+{
+"id": "E_SWDNB-1",
+"nom": "Swindon",
+"unites": [
+"SWDNB-1"
+],
+"mw": 19.0,
+"utile_h": 1.971,
+"echelle": 1.45
+},
+{
+"id": "T_BLHLB-1",
+"nom": "T_BLHLB-1",
+"unites": [
+"BLHLB-1"
+],
+"mw": 50.0,
+"utile_h": 1.839,
+"echelle": 1.857
+},
+{
+"id": "T_BLHLB-2",
+"nom": "T_BLHLB-2",
+"unites": [
+"BLHLB-2"
+],
+"mw": 50.42,
+"utile_h": 1.834,
+"echelle": 1.824
+},
+{
+"id": "T_BLHLB-3",
+"nom": "T_BLHLB-3",
+"unites": [
+"BLHLB-3"
+],
+"mw": 54.0,
+"utile_h": 1.844,
+"echelle": 1.721
+},
+{
+"id": "T_BLHLB-4",
+"nom": "T_BLHLB-4",
+"unites": [
+"BLHLB-4"
+],
+"mw": 54.42,
+"utile_h": 1.871,
+"echelle": 1.936
+},
+{
+"id": "T_KILSB-1",
+"nom": "T_KILSB-1",
+"unites": [
+"KILSB-1"
+],
+"mw": 52.952,
+"utile_h": 2.029,
+"echelle": 1.045
+},
+{
+"id": "T_KILSB-2",
+"nom": "T_KILSB-2",
+"unites": [
+"KILSB-2"
+],
+"mw": 51.894,
+"utile_h": 2.039,
+"echelle": 1.026
+},
+{
+"id": "T_KILSB-3",
+"nom": "T_KILSB-3",
+"unites": [
+"KILSB-3"
+],
+"mw": 53.734,
+"utile_h": 2.001,
+"echelle": 0.872
+},
+{
+"id": "T_KILSB-4",
+"nom": "T_KILSB-4",
+"unites": [
+"KILSB-4"
+],
+"mw": 51.904,
+"utile_h": 2.067,
+"echelle": 0.972
+},
+{
+"id": "T_KILSB-5",
+"nom": "T_KILSB-5",
+"unites": [
+"KILSB-5"
+],
+"mw": 50.856,
+"utile_h": 2.089,
+"echelle": 1.021
+},
+{
+"id": "T_KILSB-6",
+"nom": "T_KILSB-6",
+"unites": [
+"KILSB-6"
+],
+"mw": 51.226,
+"utile_h": 2.103,
+"echelle": 1.092
+},
+{
+"id": "T_PINFB-1",
+"nom": "T_PINFB-1",
+"unites": [
+"PINFB-1"
+],
+"mw": 27.08,
+"utile_h": 0.747,
+"echelle": 0.437
+},
+{
+"id": "T_PINFB-2",
+"nom": "T_PINFB-2",
+"unites": [
+"PINFB-2"
+],
+"mw": 26.0,
+"utile_h": 0.728,
+"echelle": 0.544
+},
+{
+"id": "T_PINFB-3",
+"nom": "T_PINFB-3",
+"unites": [
+"PINFB-3"
+],
+"mw": 26.0,
+"utile_h": 0.719,
+"echelle": 0.662
+},
+{
+"id": "T_PINFB-4",
+"nom": "T_PINFB-4",
+"unites": [
+"PINFB-4"
+],
+"mw": 26.0,
+"utile_h": 0.719,
+"echelle": 0.691
+},
+{
+"id": "T_THURB-2",
+"nom": "T_THURB-2",
+"unites": [
+"THURB-2"
+],
+"mw": 100.0,
+"utile_h": 2.054,
+"echelle": 0.802
+},
+{
+"id": "T_TEBWB-1",
+"nom": "Tebworth BESS Power Park",
+"unites": [
+"TEBWB-1"
+],
+"mw": 39.9,
+"utile_h": 1.978,
+"echelle": 1.122
+},
+{
+"id": "E_THMRB-1",
+"nom": "Thame Road  BESS",
+"unites": [
+"THMRB-1"
+],
+"mw": 49.5,
+"utile_h": 1.874,
+"echelle": 0.814
+},
+{
+"id": "E_TOLLB-1",
+"nom": "Tollgate Energy Storage",
+"unites": [
+"TOLLB-1"
+],
+"mw": 49.0,
+"utile_h": 0.879,
+"echelle": 0.679
+},
+{
+"id": "T_TYLNB-1",
+"nom": "Tye Lane BESS",
+"unites": [
+"TYLNB-1"
+],
+"mw": 59.152,
+"utile_h": 1.788,
+"echelle": 0.817
+},
+{
+"id": "2__BUKPR001",
+"nom": "UKPR East Mids",
+"unites": [
+"AG-BUKP01"
+],
+"mw": 10.359,
+"utile_h": 0.864,
+"echelle": 0.58
+},
+{
+"id": "2__DUKPR001",
+"nom": "UKPR MANW",
+"unites": [
+"AG-DUKP01"
+],
+"mw": 20.0,
+"utile_h": 0.834,
+"echelle": 0.584
+},
+{
+"id": "2__JUKPR001",
+"nom": "UKPR S East",
+"unites": [
+"AG-JUKP01"
+],
+"mw": 50.0,
+"utile_h": 0.521,
+"echelle": 0.118
+},
+{
+"id": "E_WHTBB-1",
+"nom": "Whitebirk BESS",
+"unites": [
+"WHTBB-1"
+],
+"mw": 25.0,
+"utile_h": 2.122,
+"echelle": 1.424
+},
+{
+"id": "T_WHLWB-1",
+"nom": "Whitelee 1 Battery",
+"unites": [
+"WHLWB-1"
+],
+"mw": 50.2,
+"utile_h": 0.803,
+"echelle": 0.378
+},
+{
+"id": "E_WNCHB-1",
+"nom": "Winchester",
+"unites": [
+"WNCHB-1"
+],
+"mw": 19.0,
+"utile_h": 1.935,
+"echelle": 1.089
+},
+{
+"id": "T_WISHB-1",
+"nom": "Wishaw BESS",
+"unites": [
+"WISHB-1"
+],
+"mw": 51.0,
+"utile_h": 1.993,
+"echelle": 0.701
+},
+{
+"id": "E_WOLVB-1",
+"nom": "Wolverhampton West BESS",
+"unites": [
+"WOLVB-1"
+],
+"mw": 56.0,
+"utile_h": 1.932,
+"echelle": 0.933
+},
+{
+"id": "2__FBPGM001",
+"nom": "Wormald Green BESS",
+"unites": [
+"FBPG01"
+],
+"mw": 40.0,
+"utile_h": 1.848,
+"echelle": 1.467
+}
+]
+}
