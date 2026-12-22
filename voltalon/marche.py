@@ -16,7 +16,8 @@ OFFRE_AFRR_MW = 950.0   # offres d'énergie aFRR en France : moyenne de 13 jours
 RESERVES = {("FCR", "UP_DOWN"): "fcr", ("AFRR", "UP"): "up", ("AFRR", "DOWN"): "dn"}
 VOLUMES = {"fcr": "q_fcr", "up": "q_up", "dn": "q_dn"}
 ACHATS_MW = {"fcr": 700.0, "up": 700.0, "dn": 720.0}   # janvier 2026, pour les jours dont le volume n'est pas publié
-PART_BATTERIES = {"fcr": 1.0, "up": 0.32, "dn": 0.22}   # part de l'aFRR livrée par les batteries, nov.-déc. 2026 : validation/france.py. FCR inconnue
+# aFRR livrée par MW de batterie visible dans éCO2mix, en part du plafond moyen (nov.-déc. 2026, validation/france.py). FCR inconnue.
+PART_BATTERIES = {"fcr": 1.0, "up": 0.86, "dn": 0.59}
 DEBUT_AFRR = dt.date(2026, 1, 1)   # premier jour de publication continue de l'aFRR
 SERIES = {"da": "Prix day-ahead (€/MWh)", "id": "Prix intraday (€/MWh)", "fcr": "Capacité FCR (€/MW/h)",
           "up": "Capacité aFRR hausse (€/MW/h)", "dn": "Capacité aFRR baisse (€/MW/h)",

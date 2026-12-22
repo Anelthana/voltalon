@@ -9,7 +9,7 @@ from .moteur import PROD
 
 N_PROC = max(1, min(6, (os.cpu_count() or 2) - 2))
 _pool, _verrou, _memo = None, threading.Lock(), OrderedDict()
-VERSION_CALCUL = 6   # à augmenter quand le moteur change
+VERSION_CALCUL = 7   # à augmenter quand le moteur change
 LIMITES = ("aucune", "parc", "mesuree")   # réserves obtenues, de la plus optimiste à la plus basse
 MODES = ("plafond", "central", "prudent")
 
@@ -291,8 +291,7 @@ def calage(h):
 def parc_reel(h):
     """Le comportement mesuré de toutes les batteries françaises, face à Voltalon sur les mêmes jours et la même durée de stockage.
 
-    La puissance raccordée visible dans éCO2mix n'est pas connue : prix de charge et de décharge, rendement et profil n'en
-    dépendent pas ; les cycles, si."""
+    éCO2mix ne voit presque que les batteries du réseau de transport : cycles et valeur sont rapportés à celles-là."""
     from .modeles import Actif
     ref = json.loads((marche.Path(__file__).parent / "references.json").read_text("utf-8"))["parc"]
     a = Actif(energie_mwh=10 * ref["energie_mwh"] / ref["puissance_mw"]).model_dump()

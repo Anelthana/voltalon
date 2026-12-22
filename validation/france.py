@@ -5,15 +5,43 @@ la puissance nette de toutes les batteries (éCO2mix) aux volumes activés (RTE)
 la journée et l'effet du prix. éCO2mix donne une valeur instantanée et RTE une moyenne : la réponse s'étale sur deux quarts d'heure,
 on additionne les deux.
 
+éCO2mix ne voit presque que les batteries raccordées au réseau de transport : la réponse est donc rapportée à leur puissance, puis
+comparée au plafond moyen (achats de RTE / puissance de tout le parc). Le script mesure aussi les cycles réels, qui règlent `cout_usage`.
+
 Relancer : python validation/france.py   (environ une minute ; complète les données françaises du logiciel)
 """
 import json, sys
 from pathlib import Path
 import numpy as np
+import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from voltalon import marche
 
 RETARDS = (-1, 0, 1, 2)      # -1 est un témoin : une batterie ne réagit pas à une activation future
+
+
+REGIONS = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-tr/exports/json"
+
+
+def visible(debut):
+    """Batteries du réseau de transport, dans les régions où éCO2mix montre une décharge : MW, MWh, et détail par région."""
+    lire = lambda u, **q: (lambda r: (r.raise_for_status(), r.json())[1])(requests.get(u, params=q, timeout=100))
+    flux = lire(REGIONS, select="code_insee_region,destockage_batterie",
+                where=f"date_heure >= '{debut}T00:00:00Z' and destockage_batterie is not null")
+    F = {}
+    for x in flux:
+        F[x["code_insee_region"]] = max(F.get(x["code_insee_region"], 0.0), abs(float(x["destockage_batterie"])))
+    reg = lire(marche.API_REGISTRE, select="coderegion,region,gestionnaire,puismaxinstallee,energiestockable", where="codetechnologie='BATTE' and regime='En service'")
+    out = {}
+    for x in reg:
+        e = out.setdefault(x["region"], dict(transport_mw=0.0, transport_mwh=0.0, distribution_mw=0.0, eco2mix_max_mw=F.get(x["coderegion"], 0.0)))
+        mw = float(x["puismaxinstallee"] or 0) / 1000
+        if x["gestionnaire"] == "RTE":
+            e["transport_mw"] += mw; e["transport_mwh"] += float(x["energiestockable"] or 0) / 1000 if mw else 0
+        else:
+            e["distribution_mw"] += mw
+    vus = [e for e in out.values() if e["eco2mix_max_mw"] > 0]
+    return sum(e["transport_mw"] for e in vus), sum(e["transport_mwh"] for e in vus), {k: {a: round(b, 1) for a, b in e.items()} for k, e in sorted(out.items())}
 
 
 def donnees():
@@ -59,11 +87,17 @@ def main():
                 vol[k].append(jours[d][k].mean())
     parc = float(np.mean([jours[d]["parc"].mean() for d in D if "parc" in jours[d]]))
     p = part(net, up, dn, prix)
+    mw, mwh, regions = visible(D[0])
+    decharge = np.mean([jours[d]["bat_d"].mean() for d in D])
+    plafond = np.array([np.mean(vol["q_up"]), np.mean(vol["q_dn"])]) / parc
+    par_mw = p * np.array([np.mean(vol["q_up"]), np.mean(vol["q_dn"])]) / mw
     res = dict(debut=str(D[0]), fin=str(D[-1]), jours=n, part_hausse_baisse=r3(p), intervalle_95=ic([part(net[i], up[i], dn[i], prix[i]) for i in tirage]),
                par_retard=dict(retards=RETARDS, hausse_baisse=[r3(x) for x in reponse(net, up, dn, prix)]), variations_30_min=r3(part(net, up, dn, prix, pas=2)),
                premiere_moitie=r3(part(*(x[m < n // 2] for x in (net, up, dn, prix)))), seconde_moitie=r3(part(*(x[m >= n // 2] for x in (net, up, dn, prix)))),
                activations_d_un_autre_jour=ic([part(net, up[i], dn[i], prix) for i in (rng.permutation(n) for _ in range(500))]), part_connue=temoin,
-               achats_mw={k: round(float(np.mean(v))) for k, v in vol.items()}, parc_mw=round(parc))
+               achats_mw={k: round(float(np.mean(v))) for k, v in vol.items()}, parc_mw=round(parc),
+               visible_mw=round(mw), visible_mwh=round(mwh), cycles_par_jour=round(float(decharge * 24 / mwh), 3), plafond_par_mw=r3(plafond), afrr_par_mw_visible=r3(par_mw),
+               part_du_plafond=r3(par_mw / plafond), regions=regions)
     (Path(__file__).parent / "resultats_france.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", "utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=1))
 

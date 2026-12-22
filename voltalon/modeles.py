@@ -25,7 +25,7 @@ class Actif(BaseModel):
     marches: list[Literal["DA", "ID", "FCR", "aFRR"]] = ["DA", "ID", "FCR", "aFRR"]
     frais_mwh: float = Field(0.5, ge=0, description="Frais de transaction, €/MWh")
     tarif_soutirage: float = Field(4, ge=0, description="Part variable réseau, €/MWh soutiré")
-    cout_usage: float = Field(8, ge=0, description="Coût d'usure pris en compte par l'optimiseur, €/MWh déchargé")
+    cout_usage: float = Field(45, ge=0, description="Gain minimal pour décharger, €/MWh. 45 redonne les cycles des vraies batteries (validation/france.py) ; l'usure seule vaut environ 8")
 
     @model_validator(mode="after")
     def _bornes(self):
@@ -45,7 +45,7 @@ class Hypotheses(BaseModel):
     part_max_afrr: float = Field(0.5, ge=0, le=1, description="Part de la puissance retenue en aFRR")
     acces_reserves: float = Field(1, ge=0, le=1, description="Part des réserves visées que la batterie obtient ; moins de 1 quand le marché sature")
     limite_reserves: Literal["aucune", "parc", "mesuree"] = Field("parc", description="France. parc : achats de RTE rapportés à la puissance de toutes les batteries, "
-                                                                  "soit le maximum possible en moyenne ; mesuree : aFRR réduite à la part que les batteries livrent ; aucune : pas de plafond")
+                                                                  "soit le maximum possible en moyenne ; mesuree : aFRR réduite à ce que semblent livrer les batteries du réseau de transport ; aucune : pas de plafond")
     seuil_offre: float = Field(0.5, ge=0, le=1, description="Prix demandé pour une réserve, en part du prix attendu ; refusée si le marché paie moins")
     volatilite_id: float = Field(0.25, ge=0, le=2, description="Écart ID/DA, en part de l'écart-type du jour")
     clairvoyance_id: float = Field(0.5, ge=0, le=1, description="Part de l'écart ID/DA que l'opérateur anticipe")

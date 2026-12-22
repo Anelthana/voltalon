@@ -227,7 +227,7 @@ def etude(batterie=None, duree=2.0, rendement=.85, n_jours=90):
     fiche = next((b for b in g["batteries"] if b["id"] == batterie), None)
     if batterie and not fiche:
         raise ValueError("Batterie inconnue")
-    a = Actif(rendement=rendement if not fiche else .85, tarif_soutirage=0).model_dump()
+    a = Actif(rendement=rendement if not fiche else .85, tarif_soutirage=0, cout_usage=8).model_dump()   # réglages du modèle figé
     utile = fiche["utile_h"] if fiche else duree * _utile(a)
     a = dict(a, energie_mwh=a["puissance_mw"] * utile / _utile(a))
     c, mw = longue(utile), a["puissance_mw"]

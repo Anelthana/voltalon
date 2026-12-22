@@ -88,5 +88,124 @@
   "q_up": 660,
   "q_dn": 670
  },
- "parc_mw": 2387
+ "parc_mw": 2387,
+ "visible_mw": 885,
+ "visible_mwh": 1464,
+ "cycles_par_jour": 0.759,
+ "plafond_par_mw": [
+  0.276,
+  0.281
+ ],
+ "afrr_par_mw_visible": [
+  0.239,
+  0.166
+ ],
+ "part_du_plafond": [
+  0.865,
+  0.593
+ ],
+ "regions": {
+  "Auvergne-Rhône-Alpes": {
+   "transport_mw": 0.0,
+   "transport_mwh": 0.0,
+   "distribution_mw": 182.0,
+   "eco2mix_max_mw": 8.0
+  },
+  "Bourgogne-Franche-Comté": {
+   "transport_mw": 24.5,
+   "transport_mwh": 49.0,
+   "distribution_mw": 88.1,
+   "eco2mix_max_mw": 5.0
+  },
+  "Bretagne": {
+   "transport_mw": 82.5,
+   "transport_mwh": 160.0,
+   "distribution_mw": 205.0,
+   "eco2mix_max_mw": 79.0
+  },
+  "Centre-Val de Loire": {
+   "transport_mw": 0.0,
+   "transport_mwh": 0.0,
+   "distribution_mw": 105.4,
+   "eco2mix_max_mw": 0.0
+  },
+  "Corse": {
+   "transport_mw": 0.0,
+   "transport_mwh": 0.0,
+   "distribution_mw": 4.9,
+   "eco2mix_max_mw": 0.0
+  },
+  "Grand Est": {
+   "transport_mw": 315.0,
+   "transport_mwh": 555.0,
+   "distribution_mw": 177.6,
+   "eco2mix_max_mw": 258.0
+  },
+  "Guadeloupe": {
+   "transport_mw": 0.0,
+   "transport_mwh": 0.0,
+   "distribution_mw": 5.0,
+   "eco2mix_max_mw": 0.0
+  },
+  "Guyane": {
+   "transport_mw": 0.0,
+   "transport_mwh": 0.0,
+   "distribution_mw": 10.4,
+   "eco2mix_max_mw": 0.0
+  },
+  "Hauts-de-France": {
+   "transport_mw": 162.2,
+   "transport_mwh": 278.7,
+   "distribution_mw": 73.2,
+   "eco2mix_max_mw": 121.0
+  },
+  "La Réunion": {
+   "transport_mw": 0.0,
+   "transport_mwh": 0.0,
+   "distribution_mw": 9.9,
+   "eco2mix_max_mw": 0.0
+  },
+  "Martinique": {
+   "transport_mw": 0.0,
+   "transport_mwh": 0.0,
+   "distribution_mw": 12.0,
+   "eco2mix_max_mw": 0.0
+  },
+  "Normandie": {
+   "transport_mw": 100.0,
+   "transport_mwh": 100.0,
+   "distribution_mw": 107.7,
+   "eco2mix_max_mw": 0.0
+  },
+  "Nouvelle-Aquitaine": {
+   "transport_mw": 117.0,
+   "transport_mwh": 131.0,
+   "distribution_mw": 168.5,
+   "eco2mix_max_mw": 95.0
+  },
+  "Occitanie": {
+   "transport_mw": 28.0,
+   "transport_mwh": 24.0,
+   "distribution_mw": 63.3,
+   "eco2mix_max_mw": 12.0
+  },
+  "Pays de la Loire": {
+   "transport_mw": 100.0,
+   "transport_mwh": 192.2,
+   "distribution_mw": 172.1,
+   "eco2mix_max_mw": 98.0
+  },
+  "Provence-Alpes-Côte d'Azur": {
+   "transport_mw": 13.2,
+   "transport_mwh": 31.4,
+   "distribution_mw": 2.6,
+   "eco2mix_max_mw": 3.0
+  },
+  "Île-de-France": {
+   "transport_mw": 43.0,
+   "transport_mwh": 43.0,
+   "distribution_mw": 56.5,
+   "eco2mix_max_mw": 22.0
+  }
+ }
 }

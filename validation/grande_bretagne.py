@@ -237,7 +237,7 @@ def _lot(t):
 
 
 def _actif(e):
-    a = Actif(tarif_soutirage=0).model_dump()
+    a = Actif(tarif_soutirage=0, cout_usage=8).model_dump()
     return dict(a, energie_mwh=a["puissance_mw"] * e)
 
 

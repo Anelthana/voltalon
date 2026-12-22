@@ -62,7 +62,7 @@ The app shows how much of the revenue depends on modelled prices.
 - Revenue is gross: the aggregator's fee (15% by default) is only deducted in the valuation.
 - Default investment: €620k/MW for 2 h, an order of magnitude published by Solmeria for France.
 - Reserve offers: rejected if the market pays less than 50% of the expected price (adjustable). Rejected power is re-planned on energy.
-- Reserves in France: per MW, a battery cannot sell more than what RTE buys divided by the power of all batteries (national registry). This is an average maximum, not a forecast. The setting "Reserve cap, France" can remove it, or reduce aFRR to the share batteries appear to deliver (32% up, 22% down, late 2026): see [Validation](validation/README.md#france).
+- Reserves in France: per MW, a battery cannot sell more than what RTE buys divided by the power of all batteries (national registry). This is an average maximum, not a forecast. The setting "Reserve cap, France" can remove it, or reduce aFRR to what transmission-connected batteries appear to deliver (24% of their power up, 17% down, late 2026): see [Validation](validation/README.md#france).
 - Reserves elsewhere: nothing limits them, so they are probably heavily overestimated. Lower "Reserves won (saturation)" before trusting a result.
 - Default round-trip efficiency: 85%, measured on British batteries.
 - Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement. Our own British comparison gives 84 to 85% for the standard model.

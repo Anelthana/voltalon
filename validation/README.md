@@ -85,20 +85,26 @@ No French battery publishes its revenue, and nobody publishes the share of reser
 
 | Per MW activated | Up | Down |
 |---|---|---|
-| Fleet response | 0.32 MW (0.25 to 0.39) | 0.22 MW (0.18 to 0.26) |
+| Response | 0.32 MW (0.25 to 0.39) | 0.22 MW (0.18 to 0.26) |
 | First half of the period | 0.38 | 0.25 |
 | Second half | 0.25 | 0.19 |
 | Activations taken from another day | -0.04 to 0.04 | -0.03 to 0.03 |
 
 When a known response is added to the data, the method finds it: 0.10, 0.31 and 0.59 for 0.1, 0.3 and 0.6.
 
+éCO2mix shows almost only the batteries connected to the transmission grid. In Auvergne-Rhône-Alpes, where 182 MW are on the distribution grid, it never shows more than 8 MW. The response therefore comes from about 885 MW, not from the whole fleet. Per MW, these batteries appear to deliver 24% of their power in upward aFRR and 17% downward, which is 86% and 59% of the average limit above.
+
 Effect on a 2 h battery, December 2025 to December 2026, one day in five:
 
 | Reserves | €/MW/year |
 |---|---|
-| No cap (previous model) | 266,000 |
-| RTE purchases (default) | 239,000 |
-| Measured share | 147,000 |
+| No cap (first model) | 265,000 |
+| RTE purchases (default) | 236,000 |
+| Measured share | 209,000 |
+
+**Cycles.** The same 885 MW (1,464 MWh) made 0.76 cycles a day. The model made 1.13, because it traded for very small gains. The minimum gain to discharge is now 45 €/MWh instead of 8, which gives 0.76. This barely changes revenue: 116,000 instead of 117,000 €/MW/year on these days. The value was set on these 52 days. Over 2026, with a value of 50, a 2 h battery makes 0.87 cycles a day, against a median of 0.74 for 69 real sites of about 2 h in the national registry. Batteries of 1 h or less still cycle too much in the model.
+
+**Correction.** The first version of this section, online for a short time on 23 December 2026, compared éCO2mix with the whole fleet. It gave 0.34 cycles a day and 147,000 €/MW/year for the measured share. Both were too low.
 
 **Limits**
 
@@ -106,8 +112,8 @@ Effect on a 2 h battery, December 2025 to December 2026, one day in five:
 - FCR reacts to grid frequency, which moves with aFRR. No public frequency data was found to separate them, so part of the response may be FCR.
 - The battery share of FCR is unknown: the measured level keeps the full cap for FCR.
 - The share is measured on two months and applied to the whole year.
-- These are fleet averages. Short batteries sell little aFRR, so a 2 h battery probably gets more than the average.
-- Real French batteries cycle about three times less than the simulation (0.34 against 1.12 cycles a day). The cap does not explain this gap.
+- The visible batteries are large and last 1.7 h on average. Smaller ones may behave differently.
+- The timing of energy trades is still too good. Valued at day-ahead prices, real charging and discharging was worth about 3,000 €/MW/year, against 31,000 in the model. Real batteries can earn more on other markets, so this is not a direct measure of the error.
 
 ## Method
 

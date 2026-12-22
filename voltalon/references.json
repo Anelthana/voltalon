@@ -30,7 +30,7 @@
    },
    "realisation": 0.8,
    "actif": {
-    "rendement": 0.88,
+    "rendement": 0.88, "cout_usage": 8,
     "cycles_max_jour": 1.5,
     "soc_min": 0,
     "soc_max": 1,
@@ -45,10 +45,5 @@
    "methode": "https://modoenergy.com/benchmarks/methodology/virtual-asset/france"
   }
  ],
- "parc": {
-  "puissance_mw": 2300,
-  "energie_mwh": 3300,
-  "date": "septembre 2026",
-  "url": "https://modoenergy.com/research/en/france-bess-buildout-q3-2026"
- }
+ "parc": {"puissance_mw": 885, "energie_mwh": 1464, "date": "novembre et décembre 2026", "url": "https://odre.opendatasoft.com/explore/dataset/registre-national-installation-production-stockage-electricite-agrege/"}
 }
