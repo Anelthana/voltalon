@@ -1,0 +1,92 @@
+{
+ "debut": "2026-11-01",
+ "fin": "2026-12-22",
+ "jours": 52,
+ "part_hausse_baisse": [
+  0.321,
+  0.22
+ ],
+ "intervalle_95": [
+  [
+   0.248,
+   0.387
+  ],
+  [
+   0.183,
+   0.256
+  ]
+ ],
+ "par_retard": {
+  "retards": [
+   -1,
+   0,
+   1,
+   2
+  ],
+  "hausse_baisse": [
+   [
+    -0.016,
+    0.118,
+    0.203,
+    -0.058
+   ],
+   [
+    -0.046,
+    0.105,
+    0.115,
+    -0.045
+   ]
+  ]
+ },
+ "variations_30_min": [
+  0.32,
+  0.218
+ ],
+ "premiere_moitie": [
+  0.375,
+  0.25
+ ],
+ "seconde_moitie": [
+  0.254,
+  0.185
+ ],
+ "activations_d_un_autre_jour": [
+  [
+   -0.041,
+   0.044
+  ],
+  [
+   -0.033,
+   0.034
+  ]
+ ],
+ "part_connue": [
+  {
+   "injectee": 0.1,
+   "retrouvee": [
+    0.097,
+    0.104
+   ]
+  },
+  {
+   "injectee": 0.3,
+   "retrouvee": [
+    0.305,
+    0.3
+   ]
+  },
+  {
+   "injectee": 0.6,
+   "retrouvee": [
+    0.594,
+    0.602
+   ]
+  }
+ ],
+ "achats_mw": {
+  "q_fcr": 581,
+  "q_up": 660,
+  "q_dn": 670
+ },
+ "parc_mw": 2387
+}

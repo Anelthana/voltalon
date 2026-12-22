@@ -39,6 +39,7 @@ Aucun prix n'est fourni avec le logiciel : chaque utilisateur les charge lui-mê
 - **FCR et capacité aFRR en France : réelles.** RTE, portail Services, page Balancing Capacities. Réutilisation permise en citant la source. L'aFRR est publiée en continu depuis le 1er janvier 2026. RTE publie en € par MW et par quart d'heure ; Voltalon convertit en €/MW/h.
 - **Énergie aFRR en France : réelle.** RTE, page Balancing : volumes activés et prix moyen pondéré, au quart d'heure. La part activée d'une offre est le volume activé en France divisé par 950 MW, moyenne des offres sur 13 jours relevés.
 - **Parc de batteries français : réel.** RTE éCO2mix via ODRÉ, Licence Ouverte 2.0. Le flux ne garde qu'environ deux mois ; l'historique local s'allonge à chaque lancement.
+- **Volumes de réserve et puissance du parc en France : réel.** RTE, portail Services ; registre national des installations de stockage via ODRÉ, Licence Ouverte 2.0.
 - **Grande-Bretagne : réel.** Prix de marché d'Elexon et enchères de réserve de NESO, chargés à l'ouverture de la page.
 - **Modélisés**, à partir d'hypothèses réglables : intraday, réserves hors de France et capacité aFRR française avant 2026. Un import (page Données) les remplace, et passe avant tout chargement automatique.
 - **Solaire : modélisé** (géométrie solaire et nébulosité aléatoire).
@@ -59,7 +60,8 @@ L'interface affiche la part du revenu qui dépend de prix modélisés.
 - Les revenus sont bruts : la commission de l'agrégateur (15 % par défaut) n'est déduite que dans la valorisation.
 - Investissement par défaut : 620 k€/MW pour 2 h, ordre de grandeur publié par Solmeria pour la France.
 - Offres de réserve : refusées si le marché paie moins que 50 % du prix attendu (réglable). La puissance refusée est re-planifiée sur l'énergie.
-- Saturation des réserves : par défaut, la batterie obtient toutes les réserves qu'elle vise, dans les limites de puissance. Le réglage « Réserves obtenues (saturation) » réduit cette part. En Grande-Bretagne, les batteries de 2 h en obtiennent très peu : teste une valeur basse avant de te fier à un résultat français.
+- Réserves en France : une batterie ne peut pas vendre plus, par MW, que ce que RTE achète divisé par la puissance de toutes les batteries (registre national). C'est un maximum moyen, pas une prévision. Le réglage « Plafond des réserves, France » permet de le retirer, ou de réduire l'aFRR à la part que les batteries semblent livrer (32 % à la hausse, 22 % à la baisse, fin 2026) : voir [Validation](validation/README.md#france).
+- Réserves ailleurs : rien ne les limite, elles sont donc sans doute très surestimées. Baisse « Réserves obtenues (saturation) » avant de te fier à un résultat.
 - Rendement aller-retour par défaut : 85 %, mesuré sur des batteries britanniques.
 - Taux de réalisation : la rentabilité ne retient que 80 % du revenu simulé. C'est le coefficient publié par Modo, tiré du marché britannique, pas une mesure française. Notre propre comparaison britannique donne 84 à 85 % pour le modèle standard.
 - Aucun revenu réel de batterie française n'est public. La page Batteries réelles valide le comportement (heures et prix de charge et de décharge), pas le revenu.

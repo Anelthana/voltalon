@@ -41,6 +41,7 @@ No prices are shipped with the software: each user loads them directly from the 
 - **FCR and aFRR capacity in France: actual.** RTE, Services portal, Balancing Capacities page. Reuse is allowed if the source is cited. aFRR has been published continuously since 1 January 2026. RTE publishes in € per MW and per quarter-hour; Voltalon converts to €/MW/h.
 - **aFRR energy in France: actual.** RTE, Balancing page: activated volumes and weighted average price, per quarter-hour. The activated share of an offer is the volume activated in France divided by 950 MW, the average of offers over 13 sampled days.
 - **French battery fleet: actual.** RTE éCO2mix through ODRÉ, Licence Ouverte 2.0. The feed only keeps about two months; the local history grows with each launch.
+- **French reserve volumes and fleet power: actual.** RTE, Services portal; national registry of storage installations through ODRÉ, Licence Ouverte 2.0.
 - **Great Britain: actual.** Elexon market prices and NESO reserve auctions, loaded when the page is opened.
 - **Modelled**, from adjustable assumptions: intraday, reserves outside France, and French aFRR capacity before 2026. An import (Data page) replaces them and takes priority over any automatic loading.
 - **Solar: modelled** (solar geometry and random cloud cover).
@@ -61,7 +62,8 @@ The app shows how much of the revenue depends on modelled prices.
 - Revenue is gross: the aggregator's fee (15% by default) is only deducted in the valuation.
 - Default investment: €620k/MW for 2 h, an order of magnitude published by Solmeria for France.
 - Reserve offers: rejected if the market pays less than 50% of the expected price (adjustable). Rejected power is re-planned on energy.
-- Reserve saturation: by default the battery obtains all the reserves it aims for, within the power limits. The setting "Reserves won (saturation)" lowers this share. In Great Britain, 2 h batteries obtain very little: test a low value before trusting a French result.
+- Reserves in France: per MW, a battery cannot sell more than what RTE buys divided by the power of all batteries (national registry). This is an average maximum, not a forecast. The setting "Reserve cap, France" can remove it, or reduce aFRR to the share batteries appear to deliver (32% up, 22% down, late 2026): see [Validation](validation/README.md#france).
+- Reserves elsewhere: nothing limits them, so they are probably heavily overestimated. Lower "Reserves won (saturation)" before trusting a result.
 - Default round-trip efficiency: 85%, measured on British batteries.
 - Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement. Our own British comparison gives 84 to 85% for the standard model.
 - No actual revenue of a French battery is public. The Real batteries page validates behaviour (charging and discharging times and prices), not revenue.

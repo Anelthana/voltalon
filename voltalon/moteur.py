@@ -17,6 +17,7 @@ from functools import lru_cache
 import numpy as np
 import scipy.sparse as sp
 from scipy.optimize import linprog
+from .marche import PART_BATTERIES
 
 DT = 0.25
 H_FCR, H_AFRR = 0.5, 1.0        # heures d'énergie à garder derrière chaque MW réservé
@@ -97,13 +98,15 @@ def _resoudre(a, h, blocs, prix, pv, part_id, ecarts, fige=None, passe=None):
                  -somme(prix["dn"]) + somme(an * prix["act_dn"])]
     m = a["marches"]
     lq = part_id * P if "ID" in m else 0.0
-    f = P * h["part_max_fcr"] * h["acces_reserves"] if "FCR" in m else 0.0
-    q = P * h["part_max_afrr"] * h["acces_reserves"] if "aFRR" in m else 0.0
+    lim = h.get("plafonds") or {}
+    borne = lambda k, part, ouvert: P * np.minimum(part, lim.get(k, np.ones(B))) * h["acces_reserves"] if ouvert else np.zeros(B)
+    f = borne("fcr", h["part_max_fcr"], "FCR" in m)
+    u, n = (borne(k, h["part_max_afrr"], "aFRR" in m) for k in ("up", "dn"))
     inf = 10 * (P + X + Y) if ecarts else 0.0
     fin = np.r_[z[1:], inf]
     bas = np.r_[z, z, z, lo * un, -Y * un, np.zeros((NV - 5) * T), np.zeros(3 * B)]
     haut = np.r_[P * un, P * un, pv, hi * un, X * un, lq * un, lq * un, np.full(4 * T, inf), (E if ecarts else 0) * un, fin, fin,
-                 np.full(B, f), np.full(2 * B, q)]
+                 f, u, n]
     bas[4 * T - 1] = haut[4 * T - 1] = s0          # retour au SoC initial en fin de journée
     if "DA" not in m:
         bas[4 * T:5 * T] = haut[4 * T:5 * T] = 0
@@ -174,6 +177,9 @@ def _glissant(a, h, jour, plan, attendu, part_id, pas=16):
 def simuler_jour(a, h, jour, mode="central"):
     """jour : blocs, reel (prix et activations), prevu et veille (plans complets), id_vu, pv."""
     blocs, reel, pv = jour["blocs"], jour["reel"], jour["pv"]
+    niveau, lim = h.get("limite_reserves", "aucune"), jour.get("plafonds")
+    if lim and niveau != "aucune":
+        h = dict(h, plafonds={k: v * (PART_BATTERIES[k] if niveau == "mesuree" else 1) for k, v in lim.items()})
     if mode == "plafond":
         x = _resoudre(a, h, blocs, reel, pv, h["liquidite_id"], True)
     else:

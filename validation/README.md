@@ -66,7 +66,7 @@ The code is in [voltalon/britannique.py](../voltalon/britannique.py); the script
 
 ## The saturation setting of the standard model
 
-The setting "Reserves won (saturation)", on the Data page, limits the reserves the battery obtains. It is 100% by default, because nothing yet shows how far French reserves are saturated: lower it to test the risk. On the 54 tuning days:
+The setting "Reserves won (saturation)", on the Data page, limits the reserves the battery obtains. It is 100% by default. In France, a cap based on RTE purchases also applies (see below). On the 54 tuning days:
 
 | Reserves won | About 1 h | About 2 h |
 |---|---|---|
@@ -74,6 +74,40 @@ The setting "Reserves won (saturation)", on the Data page, limits the reserves t
 | 30% | 20,200 | 31,500 |
 | 10% | 13,200 | 25,100 |
 | Real | 34,400 | 42,800 |
+
+## France
+
+No French battery publishes its revenue, and nobody publishes the share of reserves supplied by batteries. Two things can still be checked.
+
+**A hard limit.** On average, batteries cannot sell more reserves than RTE buys. In November and December 2026, RTE bought about 580 MW of FCR and 660 to 670 MW of aFRR in each direction, for a fleet of 2,390 MW in mainland France. That is at most 24% of fleet power in FCR and 28% in aFRR, where the model used to allow 30% and 50%. This cap is now the default.
+
+**A measured share.** When RTE activates aFRR, the batteries that supply it change power at the same moment, and éCO2mix records it. Over 52 days (1 November to 22 December 2026), batteries responded with:
+
+| Per MW activated | Up | Down |
+|---|---|---|
+| Fleet response | 0.32 MW (0.25 to 0.39) | 0.22 MW (0.18 to 0.26) |
+| First half of the period | 0.38 | 0.25 |
+| Second half | 0.25 | 0.19 |
+| Activations taken from another day | -0.04 to 0.04 | -0.03 to 0.03 |
+
+When a known response is added to the data, the method finds it: 0.10, 0.31 and 0.59 for 0.1, 0.3 and 0.6.
+
+Effect on a 2 h battery, December 2025 to December 2026, one day in five:
+
+| Reserves | €/MW/year |
+|---|---|
+| No cap (previous model) | 266,000 |
+| RTE purchases (default) | 239,000 |
+| Measured share | 147,000 |
+
+**Limits**
+
+- The response measures aFRR *energy*, not auctions won. If batteries ask a higher price for their energy than other plants, they are activated less often and their real share of the auctions is higher.
+- FCR reacts to grid frequency, which moves with aFRR. No public frequency data was found to separate them, so part of the response may be FCR.
+- The battery share of FCR is unknown: the measured level keeps the full cap for FCR.
+- The share is measured on two months and applied to the whole year.
+- These are fleet averages. Short batteries sell little aFRR, so a 2 h battery probably gets more than the average.
+- Real French batteries cycle about three times less than the simulation (0.34 against 1.12 cycles a day). The cap does not explain this gap.
 
 ## Method
 
@@ -95,6 +129,6 @@ The setting "Reserves won (saturation)", on the Data page, limits the reserves t
 
     python validation/grande_bretagne.py
 
-About 40 minutes the first time. It writes [resultats.json](resultats.json) and the settings shipped with the software. No market data is shipped with the project.
+About 40 minutes the first time. For France, `python validation/france.py` takes about a minute and writes [resultats_france.json](resultats_france.json); its data only goes back two months, so results change with the date. It writes [resultats.json](resultats.json) and the settings shipped with the software. No market data is shipped with the project.
 
 Contains BMRS data © Elexon Limited copyright and database right 2026 ([licence](https://www.elexon.co.uk/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/)). Supported by National Energy SO Open Data ([licence](https://www.neso.energy/data-portal/neso-open-licence)).

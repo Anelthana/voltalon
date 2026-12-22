@@ -44,6 +44,8 @@ class Hypotheses(BaseModel):
     part_max_fcr: float = Field(0.3, ge=0, le=1, description="Part de la puissance retenue en FCR")
     part_max_afrr: float = Field(0.5, ge=0, le=1, description="Part de la puissance retenue en aFRR")
     acces_reserves: float = Field(1, ge=0, le=1, description="Part des réserves visées que la batterie obtient ; moins de 1 quand le marché sature")
+    limite_reserves: Literal["aucune", "parc", "mesuree"] = Field("parc", description="France. parc : achats de RTE rapportés à la puissance de toutes les batteries, "
+                                                                  "soit le maximum possible en moyenne ; mesuree : aFRR réduite à la part que les batteries livrent ; aucune : pas de plafond")
     seuil_offre: float = Field(0.5, ge=0, le=1, description="Prix demandé pour une réserve, en part du prix attendu ; refusée si le marché paie moins")
     volatilite_id: float = Field(0.25, ge=0, le=2, description="Écart ID/DA, en part de l'écart-type du jour")
     clairvoyance_id: float = Field(0.5, ge=0, le=1, description="Part de l'écart ID/DA que l'opérateur anticipe")

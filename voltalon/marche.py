@@ -14,13 +14,19 @@ API_RTE = "https://www.services-rte.com/api/public/racoon/procuredReserves"   # 
 API_RTE_ENERGIE = "https://www.services-rte.com/api/public/mars"
 OFFRE_AFRR_MW = 950.0   # offres d'énergie aFRR en France : moyenne de 13 jours relevés de nov. 2025 à déc. 2026
 RESERVES = {("FCR", "UP_DOWN"): "fcr", ("AFRR", "UP"): "up", ("AFRR", "DOWN"): "dn"}
+VOLUMES = {"fcr": "q_fcr", "up": "q_up", "dn": "q_dn"}
+ACHATS_MW = {"fcr": 700.0, "up": 700.0, "dn": 720.0}   # janvier 2026, pour les jours dont le volume n'est pas publié
+PART_BATTERIES = {"fcr": 1.0, "up": 0.32, "dn": 0.22}   # part de l'aFRR livrée par les batteries, nov.-déc. 2026 : validation/france.py. FCR inconnue
 DEBUT_AFRR = dt.date(2026, 1, 1)   # premier jour de publication continue de l'aFRR
 SERIES = {"da": "Prix day-ahead (€/MWh)", "id": "Prix intraday (€/MWh)", "fcr": "Capacité FCR (€/MW/h)",
           "up": "Capacité aFRR hausse (€/MW/h)", "dn": "Capacité aFRR baisse (€/MW/h)",
           "act_up": "Énergie aFRR hausse (€/MWh)", "act_dn": "Énergie aFRR baisse (€/MWh)",
           "tau_up": "Part activée aFRR hausse (0 à 1)", "tau_dn": "Part activée aFRR baisse (0 à 1)",
-          "bat_c": "Charge du parc de batteries (MW)", "bat_d": "Décharge du parc de batteries (MW)"}
+          "bat_c": "Charge du parc de batteries (MW)", "bat_d": "Décharge du parc de batteries (MW)",
+          "q_fcr": "FCR achetée par RTE (MW)", "q_up": "aFRR hausse achetée par RTE (MW)", "q_dn": "aFRR baisse achetée par RTE (MW)",
+          "parc": "Puissance du parc de batteries (MW)"}
 API_ECO2MIX = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-tr/exports/json"
+API_REGISTRE = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/registre-national-installation-production-stockage-electricite-agrege/exports/json"
 version = 0
 _cache: dict = {}
 _verrou = threading.RLock()
@@ -88,13 +94,15 @@ def synchroniser(zone, jours=420, pause=1.5):
 
 
 def lire_rte(j):
-    """Réponse RTE -> {série: [(ts, €/MW/h)]}. RTE publie en € par MW et par pas de temps."""
+    """Réponse RTE -> {série: [(ts, €/MW/h ou MW achetés)]}. RTE publie les prix en € par MW et par pas de temps."""
     pas, out = int(j["timeStep"]), {}
     for x in j["values"]:
         s = RESERVES.get((x["reserveType"], x["direction"]))
         if s and x["temporality"] == "DAILY" and x["price"] is not None:
             t = int(dt.datetime.fromisoformat(x["startDate"]).timestamp())
             out.setdefault(s, []).append((t, float(x["price"]) * 60 / pas))
+            if x.get("quantity") is not None:
+                out.setdefault(VOLUMES[s], []).append((t, float(x["quantity"])))
     return pas, out
 
 
@@ -133,10 +141,11 @@ def synchroniser_reserves(jours=420, pause=0.5):
     auj = dt.datetime.now(TZ).date()
     c = db()
     vus = {s: {dt.datetime.fromtimestamp(t, TZ).date() for t, in c.execute(
-        "SELECT ts FROM prix WHERE zone='FR' AND serie=?", (s,))} for s in ("fcr", "up", "dn", "act_up", "act_dn")}
+        "SELECT ts FROM prix WHERE zone='FR' AND serie=?", (s,))} for s in ("fcr", "up", "dn", "act_up", "act_dn", *VOLUMES.values())}
     c.close()
     tous = [auj + dt.timedelta(days=1 - k) for k in range(jours, -1, -1)]
-    res = [d for d in tous if d not in vus["fcr"] or (d >= DEBUT_AFRR and not (d in vus["up"] and d in vus["dn"]))]
+    complet = lambda d, *k: all(d in vus[s] and d in vus[VOLUMES[s]] for s in k)
+    res = [d for d in tous if not complet(d, "fcr") or (d >= DEBUT_AFRR and not complet(d, "up", "dn"))]
     # la veille est redemandée : RTE complète ses activations avec un peu de retard
     act = [d for d in tous if d < auj and (d >= auj - dt.timedelta(days=1) or not (d in vus["act_up"] and d in vus["act_dn"]))]
     return _tranches(API_RTE, lire_rte, res, pause) + _tranches(API_RTE_ENERGIE, lire_activations, act, pause)
@@ -158,6 +167,24 @@ def synchroniser_parc():
         return 0
     ts, ch, de = zip(*sorted(v))
     return ecrire("FR", "bat_c", ts, ch, "RTE éCO2mix") + ecrire("FR", "bat_d", ts, de, "RTE éCO2mix")
+
+
+def synchroniser_registre(jours=420):
+    """Puissance totale des batteries en service en métropole continentale, jour par jour (registre national)."""
+    auj = dt.datetime.now(TZ).date()
+    minuit = lambda d: int(dt.datetime(d.year, d.month, d.day, tzinfo=TZ).timestamp())
+    c = db()
+    fin = c.execute("SELECT max(ts) FROM prix WHERE zone='FR' AND serie='parc'").fetchone()[0]
+    c.close()
+    if (fin or 0) >= minuit(auj + dt.timedelta(days=1)):
+        return 0
+    r = requests.get(API_REGISTRE, params=dict(select="datemiseenservice_date,sum(puismaxinstallee) as kw", group_by="datemiseenservice_date",
+                     where="codetechnologie='BATTE' and regime='En service' and not codedepartement in ('2A','2B','971','972','973','974','976')"), timeout=90)
+    r.raise_for_status()
+    L = [((x["datemiseenservice_date"] or "")[:10], float(x["kw"] or 0) / 1000) for x in r.json()]
+    ds = [auj + dt.timedelta(days=1 - k) for k in range(jours + 1, -1, -1)]
+    v = [sum(mw for m, mw in L if m <= str(d)) for d in ds]
+    return ecrire("FR", "parc", [minuit(d) for d in ds], v, "ODRÉ, registre national", pas_max=90000) if L and min(v) > 0 else 0
 
 
 COLONNES_EN = {"timestamp": "horodatage", "value": "valeur", "product": "produit", "revenue_eur": "revenu_eur"}
@@ -283,6 +310,14 @@ def _utile(tau, prix, da, sens):
     return np.where(sens * (prix - da) >= 0, tau, 0.0)
 
 
+def _plafonds(j, blocs):
+    """Part moyenne de sa puissance qu'une batterie du parc peut vendre dans chaque réserve, par bloc : RTE n'achète pas plus."""
+    if "parc" not in j:
+        return None
+    n = np.bincount(blocs)
+    return {k: np.bincount(blocs, weights=j.get(q, np.full(len(blocs), ACHATS_MW[k])) / j["parc"]) / n for k, q in VOLUMES.items()}
+
+
 def preparer(zone, dates, h, pv_mwc=0.0):
     """Assemble les entrées du moteur. `modeles` liste les séries non observées."""
     jours, prev = _charger(zone)
@@ -317,7 +352,7 @@ def preparer(zone, dates, h, pv_mwc=0.0):
         hier = dict(_plan(jours, d, {**mod, "da": da}, blocs, _vers(v["da"], T)),
                     **{k: _vers(v[k], T) for k in ("fcr", "up", "dn") if k in v})
         ecart, vue = reel["id"] - da, h["clairvoyance_id"]
-        out.append(dict(date=d, ts=j["ts"], blocs=[int(b) for b in blocs], graine=graine, pv=pv, reel=reel, prevu=plan, veille=hier,
+        out.append(dict(date=d, ts=j["ts"], blocs=[int(b) for b in blocs], graine=graine, pv=pv, reel=reel, prevu=plan, veille=hier, plafonds=_plafonds(j, blocs),
                         id_vu=da + vue * ecart + (1 - vue) * ecart.std() * rng.normal(0, 1, T),
                         modeles=[k for k in ("id", "fcr", "up", "dn") if k not in j]
                         + [k for k, t in (("act_up", "tau_up"), ("act_dn", "tau_dn")) if k not in j or t not in j]))

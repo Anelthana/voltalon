@@ -83,6 +83,28 @@ def test_saturation_des_reserves(client):
     assert x[1].sum() > y[1].sum() > z[1].sum()
 
 
+def test_plafond_des_achats(client, monkeypatch):
+    """En moyenne, une batterie du parc ne vend pas plus de réserve que RTE n'en achète par MW installé."""
+    d = marche.dates("FR")[-2]; ts = [int(t) for t in marche._charger("FR")[0][d]["ts"]]
+    class Rep:
+        def raise_for_status(self): pass
+        def json(self): return [dict(datemiseenservice_date=None, kw=1e6), dict(datemiseenservice_date=f"{d}T00:00:00+00:00", kw=1.5e6), dict(datemiseenservice_date="2999-01-01", kw=9e9)]
+    monkeypatch.setattr(marche.requests, "get", lambda *a, **k: Rep())
+    assert marche.synchroniser_registre() > 0 and marche.synchroniser_registre() == 0
+    for s, v in (("q_fcr", 250), ("q_up", 500), ("q_dn", 125)):
+        marche.ecrire("FR", s, ts, [v] * len(ts), "essai")
+    hier, j = marche.preparer("FR", [d - dt.timedelta(days=1), d], H)
+    assert hier["plafonds"]["up"] == pytest.approx([.7] * 6)                       # 1 000 MW la veille, volume habituel
+    assert [j["plafonds"][k][0] for k in ("fcr", "up", "dn")] == pytest.approx([.1, .2, .05])
+    j = dict(j, reel=dict(j["reel"], fcr=np.full(96, 90.), up=np.full(96, 90.), dn=np.full(96, 90.))); j["prevu"] = dict(j["prevu"], **{k: j["reel"][k] for k in ("fcr", "up", "dn")})
+    a = Actif().model_dump(); f = lambda n: [moteur.simuler_jour(a, dict(H, limite_reserves=n), j)[0][k].max() / a["puissance_mw"] for k in "fun"]
+    assert f("parc") == pytest.approx([.1, .2, .05], abs=1e-6)
+    assert f("mesuree") == pytest.approx([.1, .2 * marche.PART_BATTERIES["up"], .05 * marche.PART_BATTERIES["dn"]], abs=1e-6)
+    assert f("aucune")[1] > .2 and marche.preparer("FR", [d], H)[0]["plafonds"] is not None
+    r = etudes.repere("FR", 2, 10.0, H, 2, 2)["niveaux"]
+    assert [x["niveau"] for x in r] == list(etudes.LIMITES) and r[0]["reserves"] >= r[1]["reserves"] > r[2]["reserves"] > 0
+
+
 def test_parc_reel(client, monkeypatch):
     """Un parc qui charge en heures creuses et décharge en pointe est lu, stocké et comparé."""
     d = marche.dates("FR")[-9:]; js, _ = marche._charger("FR")
@@ -241,7 +263,7 @@ def _rte(d, n=96, prix=1.5, trou=None):
     for i in range(n):
         t = dt.datetime.fromtimestamp(t0 + 900 * i, marche.TZ).isoformat()
         for r, s, k in (("FCR", "UP_DOWN", 1), ("AFRR", "UP", 2), ("AFRR", "DOWN", 3), ("MFRR", "UP", 99)):
-            v.append(dict(startDate=t, reserveType=r, direction=s, temporality="DAILY", price=None if (r, i) == ("AFRR", trou) else prix * k))
+            v.append(dict(startDate=t, reserveType=r, direction=s, temporality="DAILY", price=None if (r, i) == ("AFRR", trou) else prix * k, quantity=600))
         v.append(dict(startDate=t, reserveType="FCR", direction="UP_DOWN", temporality="YEARLY", price=999))
     return dict(timeStep=15, values=v)
 
@@ -250,7 +272,7 @@ def test_prix_rte(client, monkeypatch):
     """Unité, tri des produits, trou laissé au modèle, import protégé, demandes limitées aux jours absents."""
     d1, d2, d3 = marche.dates("FR")[-5:-2]
     pas, s = marche.lire_rte(_rte(d1))
-    assert set(s) == {"fcr", "up", "dn"} and s["fcr"][0][1] == 6 and s["dn"][0][1] == 18 and len(s["up"]) == 96
+    assert set(s) == {"fcr", "up", "dn", "q_fcr", "q_up", "q_dn"} and s["q_up"][0][1] == 600 and s["fcr"][0][1] == 6 and s["dn"][0][1] == 18 and len(s["up"]) == 96
     client.post("/api/donnees/importer", json=dict(zone="FR", serie="fcr", csv=f"horodatage;valeur\n{d3}T00:00;50\n{d3}T00:15;50"))
     for d, trou in ((d1, None), (d2, 40), (d3, None)):
         pas, s = marche.lire_rte(_rte(d, trou=trou))

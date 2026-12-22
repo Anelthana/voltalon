@@ -118,7 +118,7 @@ def etat():
 def _tache(zone):
     """Chaque source est indépendante : l'échec de l'une ne bloque pas l'autre."""
     avant, erreurs = marche.version, []
-    for nom, f in [("Energy-Charts", lambda: marche.synchroniser(zone))] + ([("RTE", marche.synchroniser_reserves), ("éCO2mix", marche.synchroniser_parc)] if zone == "FR" else []):
+    for nom, f in [("Energy-Charts", lambda: marche.synchroniser(zone))] + ([("RTE", marche.synchroniser_reserves), ("éCO2mix", marche.synchroniser_parc), ("Registre national", marche.synchroniser_registre)] if zone == "FR" else []):
         try:
             with _file:
                 f()

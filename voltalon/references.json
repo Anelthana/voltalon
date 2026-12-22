@@ -39,7 +39,7 @@
     "tarif_soutirage": 0
    },
    "hypotheses": {
-    "part_max_afrr": 0.585,
+    "part_max_afrr": 0.585, "limite_reserves": "aucune",
     "seuil_offre": 0
    },
    "methode": "https://modoenergy.com/benchmarks/methodology/virtual-asset/france"

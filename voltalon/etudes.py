@@ -9,7 +9,8 @@ from .moteur import PROD
 
 N_PROC = max(1, min(6, (os.cpu_count() or 2) - 2))
 _pool, _verrou, _memo = None, threading.Lock(), OrderedDict()
-VERSION_CALCUL = 5   # à augmenter quand le moteur change
+VERSION_CALCUL = 6   # à augmenter quand le moteur change
+LIMITES = ("aucune", "parc", "mesuree")   # réserves obtenues, de la plus optimiste à la plus basse
 MODES = ("plafond", "central", "prudent")
 
 
@@ -152,6 +153,8 @@ def repere(zone, duree, puissance, h, n_scen=12, n_jours=8):
         lots.append(J)
         taches += [(a, h, J, "central", None), (a, h, J, "plafond", None), (a, h, e, "central", None)]
         taches += [(a, h, e, "central", s) for s in S]
+    E = [j for J in lots for j in J][::5] if lots[-1][-1]["plafonds"] else []     # l'effet des réserves obtenues, un jour sur cinq
+    taches += [(a, dict(h, limite_reserves=l), E, "central", None) for l in LIMITES if E]
     R, k, out = executer(taches), 3 + n_scen, []
     an = lambda o: o.sum() / len(o) * 365 / puissance
     for i, m in enumerate(mois):
@@ -162,7 +165,8 @@ def repere(zone, duree, puissance, h, n_scen=12, n_jours=8):
                         p10=float(min(c * np.quantile(q, .1), c)), p90=float(max(c * np.quantile(q, .9), c)),
                         **{p: float(r[0][:, z].sum() / len(r[0]) * 365 / puissance) for z, p in enumerate(PROD)}))
     tot = {p: sum(l[p] * l["jours"] for l in out) for p in PROD}
-    return dict(zone=zone, duree=duree, puissance=puissance, mois=out,
+    niv = [dict(niveau=l, total=float(an(o)), reserves=float(an(o[:, 2:5])), energie=float(an(o) - an(o[:, 2:5]))) for l, (o, _) in zip(LIMITES, R[k * len(mois):])]
+    return dict(zone=zone, duree=duree, puissance=puissance, mois=out, niveaux=niv,
                 part_modelisee=part_modelisee([j for J in lots for j in J], tot))
 
 
