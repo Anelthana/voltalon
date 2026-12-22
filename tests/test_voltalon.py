@@ -71,6 +71,18 @@ def test_offres_refusees(client):
     assert y["f"].max() + y["u"].max() + y["n"].max() > 1
 
 
+def test_saturation_des_reserves(client):
+    """La part obtenue réduit les réserves vendues d'autant ; à zéro il ne reste que l'énergie."""
+    a = Actif().model_dump(); j = dict(jours(1)[0])
+    total = lambda x: x["f"].sum() + x["u"].sum() + x["n"].sum()
+    x, y, z = [moteur.simuler_jour(a, dict(H, acces_reserves=k, seuil_offre=0), j) for k in (1, .3, 0)]
+    assert 0 < total(y[0]) < total(x[0]) and total(z[0]) < 1e-6
+    assert y[0]["f"].max() <= .3 * H["part_max_fcr"] * a["puissance_mw"] + 1e-6
+    e, _, _ = moteur.simuler_jour(dict(a, marches=["DA", "ID"]), H, j)
+    assert abs(e["g"] - z[0]["g"]).max() < 1e-4
+    assert x[1].sum() > y[1].sum() > z[1].sum()
+
+
 def test_parc_reel(client, monkeypatch):
     """Un parc qui charge en heures creuses et décharge en pointe est lu, stocké et comparé."""
     d = marche.dates("FR")[-9:]; js, _ = marche._charger("FR")

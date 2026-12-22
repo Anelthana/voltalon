@@ -9,7 +9,7 @@ from .moteur import PROD
 
 N_PROC = max(1, min(6, (os.cpu_count() or 2) - 2))
 _pool, _verrou, _memo = None, threading.Lock(), OrderedDict()
-VERSION_CALCUL = 4   # à augmenter quand le moteur change
+VERSION_CALCUL = 5   # à augmenter quand le moteur change
 MODES = ("plafond", "central", "prudent")
 
 

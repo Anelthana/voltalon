@@ -14,7 +14,7 @@ class Actif(BaseModel):
     zone: Zone = "FR"
     puissance_mw: float = Field(10, gt=0, le=2000)
     energie_mwh: float = Field(20, gt=0, le=20000)
-    rendement: float = Field(0.87, gt=0.4, le=1, description="Rendement aller-retour AC")
+    rendement: float = Field(0.85, gt=0.4, le=1, description="Rendement aller-retour AC")
     soc_min: float = Field(0.05, ge=0, lt=1)
     soc_max: float = Field(0.95, gt=0, le=1)
     cycles_max_jour: float = Field(1.5, gt=0, le=6)
@@ -43,6 +43,7 @@ class Hypotheses(BaseModel):
     prime_activation: float = Field(35, ge=0, description="Écart au prix DA lors d'une activation, €/MWh")
     part_max_fcr: float = Field(0.3, ge=0, le=1, description="Part de la puissance retenue en FCR")
     part_max_afrr: float = Field(0.5, ge=0, le=1, description="Part de la puissance retenue en aFRR")
+    acces_reserves: float = Field(1, ge=0, le=1, description="Part des réserves visées que la batterie obtient ; moins de 1 quand le marché sature")
     seuil_offre: float = Field(0.5, ge=0, le=1, description="Prix demandé pour une réserve, en part du prix attendu ; refusée si le marché paie moins")
     volatilite_id: float = Field(0.25, ge=0, le=2, description="Écart ID/DA, en part de l'écart-type du jour")
     clairvoyance_id: float = Field(0.5, ge=0, le=1, description="Part de l'écart ID/DA que l'opérateur anticipe")

@@ -97,8 +97,8 @@ def _resoudre(a, h, blocs, prix, pv, part_id, ecarts, fige=None, passe=None):
                  -somme(prix["dn"]) + somme(an * prix["act_dn"])]
     m = a["marches"]
     lq = part_id * P if "ID" in m else 0.0
-    f = P * h["part_max_fcr"] if "FCR" in m else 0.0
-    q = P * h["part_max_afrr"] if "aFRR" in m else 0.0
+    f = P * h["part_max_fcr"] * h["acces_reserves"] if "FCR" in m else 0.0
+    q = P * h["part_max_afrr"] * h["acces_reserves"] if "aFRR" in m else 0.0
     inf = 10 * (P + X + Y) if ecarts else 0.0
     fin = np.r_[z[1:], inf]
     bas = np.r_[z, z, z, lo * un, -Y * un, np.zeros((NV - 5) * T), np.zeros(3 * B)]
