@@ -1,0 +1,54 @@
+{
+ "mensuel": [
+  {
+   "nom": "Forsyt BESS Reference",
+   "url": "https://platform.forsytenergy.com/insights/forsyt-bess-reference-june-2026",
+   "note": "10 MW / 20 MWh, valeur centrale. Février est lu sur un graphique, donc approximatif. Les hypothèses détaillées de cet indice ne sont pas toutes publiées.",
+   "valeurs": {
+    "2026-01": 105000,
+    "2026-02": 129000,
+    "2026-03": 173000,
+    "2026-04": 355000,
+    "2026-06": 254000
+   }
+  }
+ ],
+ "annuel": [
+  {
+   "nom": "Modo Energy, cité par Solmeria",
+   "url": "https://solmeria.co/en/studies/standalone-bess-france-2026/france-bess-revenues-afrr",
+   "note": "Batterie de 2 h, douze mois jusqu'à octobre 2026 ; Voltalon ne couvre que janvier à octobre, faute d'aFRR continue avant. Les règles de Modo sont publiques : rendement de 88 %, 1,5 cycle par jour, offres toutes retenues, 117 % de la puissance en aFRR (deux sens cumulés), aucun frais. Modo multiplie ensuite son résultat par 0,80, un coefficient tiré du marché britannique.",
+   "debut": "2026-01",
+   "fin": "2026-10",
+   "total": 328000,
+   "produits": {
+    "DA": 54000,
+    "ID": 4000,
+    "FCR": 24000,
+    "aFRR capacité": 192000,
+    "aFRR énergie": 54000
+   },
+   "realisation": 0.8,
+   "actif": {
+    "rendement": 0.88,
+    "cycles_max_jour": 1.5,
+    "soc_min": 0,
+    "soc_max": 1,
+    "disponibilite": 1,
+    "frais_mwh": 0,
+    "tarif_soutirage": 0
+   },
+   "hypotheses": {
+    "part_max_afrr": 0.585,
+    "seuil_offre": 0
+   },
+   "methode": "https://modoenergy.com/benchmarks/methodology/virtual-asset/france"
+  }
+ ],
+ "parc": {
+  "puissance_mw": 2300,
+  "energie_mwh": 3300,
+  "date": "septembre 2026",
+  "url": "https://modoenergy.com/research/en/france-bess-buildout-q3-2026"
+ }
+}
