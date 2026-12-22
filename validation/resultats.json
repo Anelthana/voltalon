@@ -1,0 +1,116 @@
+{
+ "periode": [
+  "2026-04-06",
+  "2026-11-28"
+ ],
+ "jours": 54,
+ "batteries": 100,
+ "batteries_avec_compteur": 163,
+ "mw": 4305,
+ "unite": "£/MW/an, moyenne pondérée par la puissance",
+ "rendement_mesure": 0.857,
+ "rendement_voltalon": 0.85,
+ "reel_sur_central": 0.844,
+ "intervalle_95": [
+  0.749,
+  0.95
+ ],
+ "reel_sur_central_autre_methode": 0.859,
+ "par_batterie_10_50_90": [
+  0.569,
+  0.875,
+  1.14
+ ],
+ "correlation_entre_batteries": 0.402,
+ "correlation_entre_jours": 0.798,
+ "toutes": {
+  "batteries": 100,
+  "reel": {
+   "total": 40305,
+   "energie_et_equilibrage": 29286,
+   "reserves": 11019
+  },
+  "voltalon": {
+   "central": {
+    "total": 47768,
+    "reserves": 36707
+   },
+   "plafond": {
+    "total": 61689,
+    "reserves": 39764
+   },
+   "energie_seule": {
+    "total": 17801,
+    "reserves": 0
+   },
+   "saturation_30": {
+    "total": 27765,
+    "reserves": 11589
+   },
+   "saturation_10": {
+    "total": 21162,
+    "reserves": 3883
+   }
+  }
+ },
+ "environ_1h": {
+  "batteries": 33,
+  "reel": {
+   "total": 34332,
+   "energie_et_equilibrage": 6644,
+   "reserves": 27688
+  },
+  "voltalon": {
+   "central": {
+    "total": 40944,
+    "reserves": 37850
+   },
+   "plafond": {
+    "total": 48555,
+    "reserves": 40632
+   },
+   "energie_seule": {
+    "total": 9256,
+    "reserves": 0
+   },
+   "saturation_30": {
+    "total": 19764,
+    "reserves": 11827
+   },
+   "saturation_10": {
+    "total": 12733,
+    "reserves": 3946
+   }
+  }
+ },
+ "environ_2h": {
+  "batteries": 67,
+  "reel": {
+   "total": 42951,
+   "energie_et_equilibrage": 39318,
+   "reserves": 3634
+  },
+  "voltalon": {
+   "central": {
+    "total": 50792,
+    "reserves": 36201
+   },
+   "plafond": {
+    "total": 67508,
+    "reserves": 39379
+   },
+   "energie_seule": {
+    "total": 21588,
+    "reserves": 0
+   },
+   "saturation_30": {
+    "total": 31310,
+    "reserves": 11484
+   },
+   "saturation_10": {
+    "total": 24896,
+    "reserves": 3855
+   }
+  }
+ }
+}

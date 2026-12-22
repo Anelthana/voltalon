@@ -4,7 +4,7 @@
 
 Logiciel gratuit et libre pour estimer ce qu'une batterie raccordée au réseau électrique peut gagner, comparer ce résultat au réel et calculer sa rentabilité. Il tourne sur ton ordinateur, sans compte ; tes données y restent.
 
-> Outil d'étude, sans garantie. Les résultats sont des simulations, pas un conseil en investissement. Ils n'ont pas été validés sur les revenus réels d'une batterie. Projet indépendant, sans lien avec les entreprises et organismes cités.
+> Outil d'étude, sans garantie. Les résultats sont des simulations, pas un conseil en investissement. Face à 100 vraies batteries britanniques, le total moyen est proche mais les réserves sont très surestimées : voir [Validation](#validation). Aucun revenu français n'est public. Projet indépendant, sans lien avec les entreprises et organismes cités.
 
 ## Lancer
 
@@ -57,9 +57,17 @@ L'interface affiche la part du revenu qui dépend de prix modélisés.
 - Les revenus sont bruts : la commission de l'agrégateur (15 % par défaut) n'est déduite que dans la valorisation.
 - Investissement par défaut : 620 k€/MW pour 2 h, ordre de grandeur publié par Solmeria pour la France.
 - Offres de réserve : refusées si le marché paie moins que 50 % du prix attendu (réglable). La puissance refusée est re-planifiée sur l'énergie.
-- Taux de réalisation : la rentabilité ne retient que 80 % du revenu simulé. C'est le coefficient publié par Modo, tiré du marché britannique, pas une mesure française.
+- Saturation des réserves : par défaut, la batterie obtient toutes les réserves qu'elle vise, dans les limites de puissance. Le réglage « Réserves obtenues (saturation) » réduit cette part. En Grande-Bretagne, les batteries de 2 h en obtiennent très peu : teste une valeur basse avant de te fier à un résultat français.
+- Rendement aller-retour par défaut : 85 %, mesuré sur des batteries britanniques.
+- Taux de réalisation : la rentabilité ne retient que 80 % du revenu simulé. C'est le coefficient publié par Modo, tiré du marché britannique, pas une mesure française. Notre propre comparaison britannique donne 84 %.
 - Aucun revenu réel de batterie française n'est public. La page Batteries réelles valide le comportement (heures et prix de charge et de décharge), pas le revenu.
 - Intraday : aucune source française gratuite et réutilisable automatiquement n'a été trouvée. Nord Pool et EPEX vendent l'historique ; les conditions de JAO interdisent la collecte par robot. L'effet est faible : annuler ou doubler l'écart modélisé entre intraday et day-ahead change le revenu de 2 % environ (76 jours de janvier à octobre 2026).
+
+## Validation
+
+Sur 100 batteries britanniques et 54 jours de 2026, le revenu réel vaut en moyenne 84 % du revenu simulé (intervalle à 95 % : 75 à 95 %). Mais les réserves sont surestimées (36 700 £/MW/an contre 11 000 £ en réalité) et l'énergie sous-estimée : une partie de cet accord vient donc d'erreurs qui se compensent. Pour une batterie seule, l'écart est large : 8 sur 10 gagnent entre 57 et 114 % du revenu simulé.
+
+Méthode, limites et script : [validation/README.md](validation/README.md) (en anglais).
 
 ## Tests
 

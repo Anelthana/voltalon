@@ -6,7 +6,7 @@ Free, open-source software to estimate what a grid-connected battery (BESS) can 
 
 The app is available in English and French. It picks the language of your browser, and a button at the top right switches between the two.
 
-> A study tool, with no warranty. Results are simulations, not investment advice. They have not been validated against the actual revenue of a battery. Independent project, not affiliated with any of the companies and organisations mentioned.
+> A study tool, with no warranty. Results are simulations, not investment advice. Compared with 100 real British batteries, the average total is close but reserves are heavily overestimated: see [Validation](validation/README.md). No French revenue is public. Independent project, not affiliated with any of the companies and organisations mentioned.
 
 ## Getting started
 
@@ -59,9 +59,17 @@ The app shows how much of the revenue depends on modelled prices.
 - Revenue is gross: the aggregator's fee (15% by default) is only deducted in the valuation.
 - Default investment: €620k/MW for 2 h, an order of magnitude published by Solmeria for France.
 - Reserve offers: rejected if the market pays less than 50% of the expected price (adjustable). Rejected power is re-planned on energy.
-- Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement.
+- Reserve saturation: by default the battery obtains all the reserves it aims for, within the power limits. The setting "Reserves won (saturation)" lowers this share. In Great Britain, 2 h batteries obtain very little: test a low value before trusting a French result.
+- Default round-trip efficiency: 85%, measured on British batteries.
+- Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement. Our own British comparison gives 84%.
 - No actual revenue of a French battery is public. The Real batteries page validates behaviour (charging and discharging times and prices), not revenue.
 - Intraday: no free French source that can be reused automatically was found. Nord Pool and EPEX sell the history; JAO's terms forbid collection by robots. The effect is small: removing or doubling the modelled gap between intraday and day-ahead changes revenue by about 2% (76 days from January to October 2026).
+
+## Validation
+
+On 100 British batteries and 54 days of 2026, real revenue is 84% of the simulated revenue on average (95% interval: 75 to 95%). But reserves are overestimated (£36,700/MW/year against £11,000 in reality) and energy is underestimated, so part of this agreement comes from errors that cancel out. For one battery alone, the gap is wide: 8 in 10 earn between 57 and 114% of the simulated revenue.
+
+Method, limits and script: [validation/README.md](validation/README.md).
 
 ## Tests
 
