@@ -4,7 +4,7 @@ set "PY=python"
 if exist ".venv\Scripts\python.exe" set "PY=.venv\Scripts\python.exe"
 "%PY%" -c "import sys; sys.exit(sys.version_info < (3, 11))" 2>nul
 if errorlevel 1 goto sanspython
-"%PY%" -c "import fastapi, uvicorn, numpy, pandas, scipy, requests, tzdata" 2>nul
+"%PY%" -c "import fastapi, uvicorn, numpy, scipy, requests, tzdata" 2>nul
 if not errorlevel 1 goto go
 echo First launch: installing, a few minutes... / Premiere utilisation : installation, quelques minutes...
 if not exist ".venv\Scripts\python.exe" python -m venv .venv

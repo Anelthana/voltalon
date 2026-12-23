@@ -1,265 +1,287 @@
-"""Grande-Bretagne : revenu simulé d'une batterie, comparé à de vraies batteries dans validation/.
+"""Grande-Bretagne : revenu simulé d'une batterie en projet. Pour une batterie qui existe, mesure.py calcule son vrai
+revenu.
 
-Deux modes, en £ :
-- projet : batterie sans historique. Réserves limitées à la part obtenue par les batteries de même type les 7 jours précédents ;
-  achat-revente multiplié par un taux de capture ; prime d'équilibrage par MWh utile, proportionnelle à l'agitation des prix.
-- existante : batterie connue. Ses propres réserves des 7 jours précédents, payées aux prix du jour ; énergie à l'échelle de ses résultats passés.
+Par MW et par jour, en £ :
+- réserves : ce que les batteries de même type ont obtenu ce jour-là aux enchères ;
+- énergie : une part du meilleur achat-revente possible aux prix de la veille, plus une somme fixe par heure de
+  stockage utile.
 
-Les coefficients et la liste des batteries (britannique.json) viennent de validation/grande_bretagne.py.
+Les deux coefficients et la liste des batteries (britannique.json) viennent de validation/grande_bretagne.py.
 """
+
 from __future__ import annotations
-import datetime as dt, json, threading, time
+
+import datetime as dt
+import json
+import threading
+import time
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from pathlib import Path
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
+
 import numpy as np
 import requests
+
 from . import marche
-from .modeles import Actif, Hypotheses
-from .prevision import marcher
+from .typage import Resultat, Vecteur
 
 ELEXON = "https://data.elexon.co.uk/bmrs/api/v1"
-NESO, ENCHERES = "https://api.neso.energy/api/3/action/datastore_search_sql", "a63ab354-7e68-44c2-ad96-c6f920c30e85"
-LONDRES, UTC, UN = ZoneInfo("Europe/London"), dt.timezone.utc, dt.timedelta(1)
-FREQUENCE = ("DC", "DM", "DR")                       # réserves de fréquence, blocs de 4 h ; les autres, demi-heures
+NESO = "https://api.neso.energy/api/3/action/datastore_search_sql"
+ENCHERES = "a63ab354-7e68-44c2-ad96-c6f920c30e85"  # résultats d'enchères de NESO, fichier en cours
+LCCC = "https://dp.lowcarboncontracts.uk/api/3/action/datastore_search"
+VEILLE = "d0e58993-d8b2-4ab5-90e0-518b1e7b2f1e"  # prix horaires de la veille
+SOURCE = (
+    "Contains BMRS data © Elexon Limited copyright and database right 2026. "
+    "Supported by National Energy SO Open Data. "
+    "Contains public sector information licensed under the Open Government Licence v3.0 (LCCC)."
+)
+LONDRES, UTC = ZoneInfo("Europe/London"), dt.UTC
+UN_JOUR, DEMI_HEURE = dt.timedelta(days=1), dt.timedelta(minutes=30)
+FREQUENCE = ("DC", "DM", "DR")  # réserves de fréquence, blocs de 4 h ; les autres, demi-heures
 PRODUITS = ["DCL", "DCH", "DML", "DMH", "DRL", "DRH", "PQR", "NQR", "PSR", "NSR", "PBR", "NBR"]
-HEURES_DC = .25                                      # 15 minutes d'énergie derrière chaque MW de Dynamic Containment
-DUREE_LONGUE = 1.4                                   # heures utiles : au-delà, une batterie se comporte comme une « 2 heures »
-FENETRE = 7                                          # jours passés regardés pour les réserves
-REACTION, REACTION_MAX = .15, 3                      # les offres augmentent un peu quand les prix montent
-N0, RETARD, JOURS_MIN = 10, 7, 8                     # prudence sur l'échelle d'une batterie ; délai et minimum de jours pour l'apprendre
-_utile = lambda a: (a["soc_max"] - a["soc_min"]) * a["rendement"] ** .5
-_instant = lambda t: dt.datetime.fromisoformat(t.replace("Z", "+00:00"))
-_utc = lambda t: dt.datetime.fromisoformat(t).replace(tzinfo=UTC)
+DUREE_LONGUE = 1.4  # heures utiles : au-delà, une batterie se comporte comme une « 2 heures »
+USURE = 8  # £ par MWh déchargé : en dessous de ce gain, la batterie ne bouge pas
+MARGE = 0.9  # part de l'énergie nominale vraiment utilisée
+ESSAIS, VALIDITE = 4, 10800  # essais par téléchargement ; secondes avant de relire une période en cours
+
 _verrou = threading.Lock()
 
 
-def reglages():
+def reglages() -> dict[str, Any]:
     return json.loads((Path(__file__).parent / "britannique.json").read_text("utf-8"))
 
 
-# --- modèle : fonctions sans accès réseau, utilisées aussi par la validation ----------------------------------------
+def instant(texte: str) -> dt.datetime:
+    """Date ISO avec fuseau, « Z » compris."""
+    return dt.datetime.fromisoformat(texte.replace("Z", "+00:00"))
 
-def longue(utile_h):
+
+def instant_utc(texte: str) -> dt.datetime:
+    """Date ISO sans fuseau, publiée en UTC."""
+    return dt.datetime.fromisoformat(texte).replace(tzinfo=UTC)
+
+
+# --- modèle : fonctions sans accès réseau, utilisées aussi par la validation ------------------------------------
+
+
+def longue(utile_h: float) -> int:
     return int(utile_h >= DUREE_LONGUE)
 
 
-def prix_par_jour(brut, jours):
-    """Prix de marché par demi-heure de la journée de Londres ; un trou prend la moyenne du jour."""
-    ix, P = {d: i for i, d in enumerate(jours)}, np.full((len(jours), 48), np.nan)
-    for t, x in brut:
-        l = _instant(t).astimezone(LONDRES)
-        if l.date() in ix:
-            P[ix[l.date()], l.hour * 2 + l.minute // 30] = x
-    return np.where(np.isnan(P), np.nanmean(P, 1, keepdims=True), P)
+def optimum(
+    prix: Iterable[Sequence[float] | Vecteur], utiles: Sequence[float] | Vecteur, rendement: float = 0.85
+) -> Vecteur:
+    """Meilleur achat-revente possible quand les prix de la journée sont connus, en £ par MW : [batterie, jour].
+
+    prix : une liste de prix horaires par jour ; utiles : heures de stockage utiles. La batterie finit la journée
+    comme elle l'a commencée."""
+    import scipy.sparse as sp
+    from scipy.optimize import linprog
+
+    nb_batteries, eta = len(utiles), rendement**0.5
+    gains = []
+    for prix_du_jour in prix:
+        nb_heures = len(prix_du_jour)
+        taille = nb_batteries * nb_heures
+        un = sp.identity(taille, format="csr")
+        heure_suivante = sp.csr_matrix(np.roll(np.eye(nb_heures), -1, 1))
+        suivant = sp.kron(sp.identity(nb_batteries), heure_suivante, format="csr")
+        cout = np.tile(prix_du_jour, nb_batteries)
+        solution = linprog(  # variables : charge, décharge, énergie stockée
+            np.r_[cout, USURE - cout, 0 * cout],
+            A_eq=sp.hstack([-eta * un, un / eta, suivant - un], format="csc"),
+            b_eq=0 * cout,
+            bounds=np.c_[np.zeros(3 * taille), np.r_[np.ones(2 * taille), np.repeat(utiles, nb_heures)]],
+            method="highs",
+        )
+        if solution.x is None:
+            raise RuntimeError(f"Achat-revente sans solution : {solution.message}")
+        charge, decharge = solution.x[:taille], solution.x[taille : 2 * taille]
+        gains.append(((decharge - charge) * cout).reshape(nb_batteries, nb_heures).sum(1))
+    return np.array(gains).T
 
 
-def entrees(brut, prix_reserves, cibles, debut, fin):
-    """Entrées du moteur, par jour EFA (23 h à 23 h, six blocs de 4 h comme les réserves britanniques).
-
-    FCR = Dynamic Moderation (30 min d'énergie, comme la FCR) ; aFRR = Dynamic Containment (15 min), sans activation."""
-    p, r = {int(_instant(t).timestamp()): x for t, x in brut}, {}
-    for x in prix_reserves:
-        if x["p"][:2] in FREQUENCE:
-            r.setdefault(int(_utc(x["a"]).timestamp()), {})[x["p"]] = float(x["c"])
-    J, d, blocs = {}, debut + UN, np.arange(96) // 16
-    while d <= fin:
-        a, b = (int(dt.datetime.combine(x, dt.time(23), LONDRES).timestamp()) for x in (d - UN, d))
-        h = [p.get(t) for t in range(a, b, 1800)]
-        if len(h) == 48 and h.count(None) <= 2:
-            ok = np.array([x is not None for x in h])
-            J[d] = {"da": np.repeat(np.interp(np.arange(48), np.flatnonzero(ok), [x for x in h if x is not None]), 2)}
-            l = [r.get(a + 14400 * k, {}) for k in range(6)]
-            if all(len(x) == 6 for x in l):
-                J[d]["r"] = {k: np.array([x[k] for x in l]) for k in l[0]}
-        d += UN
-    prev, out, z = marcher(J), [], np.zeros(96)
-    serie = lambda da, R: dict(da=da, id=da, fcr=(R["DML"] + R["DMH"])[blocs], up=R["DCL"][blocs], dn=R["DCH"][blocs],
-                               act_up=da, act_dn=da, tau_up=z, tau_dn=z)
-    for d in cibles:
-        passe = [J[x]["r"] for k in range(1, 8) if "r" in J.get(x := d - k * UN, {})]
-        if "r" in J.get(d, {}) and d in prev and passe and d - UN in J:
-            moy = {k: np.mean([x[k] for x in passe], 0) for k in passe[0]}
-            out.append(dict(date=d, blocs=blocs.tolist(), graine=0, pv=z, reel=serie(J[d]["da"], J[d]["r"]), prevu=serie(prev[d], moy),
-                            veille=serie(J[d - UN]["da"], moy), id_vu=prev[d]))
-    return out
+def demi_heures_bloc(produit: str, debut: str) -> int:
+    """Durée d'un lot d'enchère, en demi-heures. Les blocs de fréquence vont de 23 h à 3 h, 7 h... : 3 ou 5 heures au
+    changement d'heure."""
+    if produit[:2] not in FREQUENCE:
+        return 1
+    a_londres = instant_utc(debut).astimezone(LONDRES)
+    jour_de_fin = a_londres.date() + (UN_JOUR if a_londres.hour >= 20 else dt.timedelta(0))
+    fin = dt.datetime.combine(jour_de_fin, dt.time((a_londres.hour + 4) % 24), LONDRES)
+    return round((fin.astimezone(UTC) - instant_utc(debut)) / DEMI_HEURE)
 
 
-def parts(volumes, jours, mw):
-    """Part de la puissance placée en Dynamic Moderation et en Dynamic Containment, moyenne des jours précédents.
-
-    volumes : [(produit, MW, début UTC)] ; mw : puissance totale des batteries comptées."""
-    V, out = {}, {}
-    for p, q, a in volumes:
-        if p[:2] in ("DM", "DC"):
-            d = (_utc(a) + dt.timedelta(hours=2)).astimezone(LONDRES).date()
-            V.setdefault(d, dict(DM=0.0, DC=0.0))[p[:2]] += q * 4 / 24 / 2      # moyenne sur le jour et sur les deux sens
-    for d in jours:
-        passe = [V[x] for k in range(1, FENETRE + 1) if (x := d - k * UN) in V]
-        out[d] = tuple(min(1.0, float(np.mean([v[k] for v in passe])) / mw) if passe else 0.0 for k in ("DM", "DC"))
-    return out
-
-
-def taches(actif, J, P):
-    """Une tâche du moteur par jour, avec les parts de réserve de ce jour."""
-    h = dict(Hypotheses().model_dump(), heures_afrr=HEURES_DC, seuil_offre=.5)
-    return [(actif, dict(h, part_max_fcr=P[j["date"]][0], part_max_afrr=P[j["date"]][1]), [j], "central", None) for j in J]
-
-
-def separer(sortie, mw):
-    """Sortie du moteur [jour, produit] -> (réserves, achat-revente), en £ par MW."""
-    res = sortie[:, 2:4].sum(1)
-    return res / mw, (sortie.sum(1) - res) / mw
-
-
-def grille(rangees, debut, n, clef):
-    """[produit, jour, demi-heure] à partir de lignes (produit, valeur, début UTC). clef : "somme" (MW) ou "prix"."""
-    G = np.zeros((len(PRODUITS), n, 48))
-    for p, x, a in rangees:
-        if p not in PRODUITS:
+def grille(
+    lignes: Iterable[tuple[str, float, str]], premier_jour: dt.date, nb_jours: int, cumul: Literal["somme", "prix"]
+) -> Vecteur:
+    """[produit, jour, demi-heure] à partir de lignes (produit, valeur, début UTC). Les MW s'additionnent, pas les
+    prix."""
+    valeurs = np.zeros((len(PRODUITS), nb_jours, 48))
+    for produit, valeur, debut in lignes:
+        if produit not in PRODUITS:
             continue
-        k = PRODUITS.index(p)
-        for i in range(8 if p[:2] in FREQUENCE else 1):
-            l = (_utc(a) + i * dt.timedelta(minutes=30)).astimezone(LONDRES)
-            d, s = (l.date() - debut).days, l.hour * 2 + l.minute // 30
-            if 0 <= d < n:
-                G[k, d, s] = x if clef == "prix" else G[k, d, s] + x
-    return G
+        rang = PRODUITS.index(produit)
+        cases = set()
+        for i in range(demi_heures_bloc(produit, debut)):
+            a_londres = (instant_utc(debut) + i * DEMI_HEURE).astimezone(LONDRES)
+            cases.add(((a_londres.date() - premier_jour).days, a_londres.hour * 2 + a_londres.minute // 30))
+        for jour, demi_heure in cases:
+            if 0 <= jour < nb_jours:
+                avant = valeurs[rang, jour, demi_heure] if cumul == "somme" else 0
+                valeurs[rang, jour, demi_heure] = avant + valeur
+    return valeurs
 
 
-def habitudes(V, C, k, mw):
-    """Réserves d'une batterie le jour k, en £ par MW : sa puissance moyenne des jours précédents, aux prix du jour."""
-    a = max(0, k - FENETRE)
-    v, moyen = V[:, a:k].mean(1), np.maximum(C[:, a:k].mean((1, 2)), .5)[:, None]
-    f = np.minimum(np.clip(np.maximum(C[:, k], 0) / moyen, 1, None) ** REACTION, REACTION_MAX)
-    return float((np.minimum(v * f, mw) * C[:, k]).sum() / 2 / mw)
+# --- données publiques, gardées dans data/britannique -----------------------------------------------------------
 
 
-def caler(X, E, mw):
-    """Énergie des batteries existantes. X : [trait, batterie, jour], E : revenu réel hors réserves [batterie, jour], £ par MW.
-
-    Rend les coefficients communs et l'échelle de chaque batterie, ramenée vers 1 quand il y a peu de jours."""
-    from scipy.optimize import nnls
-    m = np.einsum("i,fij->fj", mw, X) / mw.sum()
-    b = nnls(m.T, mw @ E / mw.sum())[0]
-    n = E.shape[1]
-    return b, 1 + (E.sum(1) / np.maximum(np.tensordot(b, X, 1).sum(1), 1e-9) - 1) * n / (n + N0)
-
-
-# --- données publiques, gardées dans data/britannique ----------------------------------------------------------------
-
-def _get(url, params):
-    for k in range(4):
+def telecharger(url: str, parametres: Any = None) -> Any:
+    """Réponse JSON, avec quelques essais espacés."""
+    for essai in range(ESSAIS):
         try:
-            r = requests.get(url, params=params, timeout=90)
-            if r.status_code == 200:
-                return r.json()
+            reponse = requests.get(url, params=parametres, timeout=90)
+            if reponse.status_code == 200:
+                return reponse.json()
         except requests.RequestException:
             pass
-        time.sleep(3 * 2 ** k)
+        time.sleep(3 * 2**essai)
     raise ValueError("Les données britanniques sont injoignables. Réessaie dans quelques minutes.")
 
 
-def _garde(nom, fini, f):
+def garder(nom: str, terminee: bool, lire: Callable[[], Any]) -> Any:
     """Une période terminée n'est téléchargée qu'une fois ; une période en cours, toutes les 3 heures."""
-    p = marche.BASE / "britannique" / f"{nom}.json"
-    if p.exists() and (fini or time.time() - p.stat().st_mtime < 10800):
-        return json.loads(p.read_text("utf-8"))
-    x = f()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.with_suffix(".tmp").write_text(json.dumps(x), "utf-8")
-    p.with_suffix(".tmp").replace(p)
-    return x
+    chemin = marche.BASE / "britannique" / f"{nom}.json"
+    if chemin.exists() and (terminee or time.time() - chemin.stat().st_mtime < VALIDITE):
+        return json.loads(chemin.read_text("utf-8"))
+    contenu = lire()
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    provisoire = chemin.with_suffix(".tmp")
+    provisoire.write_text(json.dumps(contenu), "utf-8")
+    provisoire.replace(chemin)
+    return contenu
 
 
-def _sql(q):
-    r = _get(NESO, {"sql": q})["result"]["records"]
-    time.sleep(1)                                    # NESO demande d'espacer les requêtes
-    return r
+def interroger_neso(requete: str) -> list[dict[str, Any]]:
+    lignes: list[dict[str, Any]] = telecharger(NESO, {"sql": requete})["result"]["records"]
+    time.sleep(1)  # NESO demande d'espacer les requêtes
+    return lignes
 
 
-def _semaines(debut, fin):
-    a = debut - dt.timedelta(debut.weekday())
-    while a <= fin:
-        yield a, a + 6 * UN
-        a += 7 * UN
+def _semaines(debut: dt.date, fin: dt.date) -> Iterator[tuple[dt.date, dt.date]]:
+    lundi = debut - dt.timedelta(debut.weekday())
+    while lundi <= fin:
+        yield lundi, lundi + 6 * UN_JOUR
+        lundi += 7 * UN_JOUR
 
 
-def charger_prix(debut, fin):
-    out, auj = [], dt.datetime.now(LONDRES).date()
-    for a, b in _semaines(debut, fin):
-        fini = b < auj - UN
-        out += _garde(f"prix_{a}" + ("" if fini else "_en_cours"), fini, lambda: [(x["startTime"], x["price"]) for x in _get(
-            f"{ELEXON}/balancing/pricing/market-index", [("from", f"{a}T00:00Z"), ("to", f"{b + UN}T00:00Z"), ("dataProviders", "APXMIDP")])["data"]
-            if x["volume"] > 0])
-    return out
+def charger_veille(jours: Sequence[dt.date]) -> dict[dt.date, Vecteur]:
+    """{jour: prix horaires de la veille}, en £/MWh : 24 heures, sauf 23 et 25 aux changements d'heure."""
+
+    def lire() -> list[tuple[str, int, float]]:
+        lignes = []
+        for i in range(0, len(jours), 30):
+            filtre = {"IMRP_Date": [f"{jour} 00:00:00.0000000" for jour in jours[i : i + 30]]}
+            parametres = {"resource_id": VEILLE, "filters": json.dumps(filtre), "limit": 32000}
+            lignes += telecharger(LCCC, parametres)["result"]["records"]
+        return [(x["IMRP_Date"][:10], int(x["Settlement_Period"]), float(x["IMRP_Amount"])) for x in lignes]
+
+    prix: dict[dt.date, list[float]] = {}
+    for jour, _, valeur in sorted(map(tuple, garder(f"veille_{jours[0]}_{jours[-1]}", False, lire))):
+        prix.setdefault(dt.date.fromisoformat(jour), []).append(valeur)
+    return {jour: np.array(valeurs) for jour, valeurs in prix.items() if len(valeurs) >= 23}
 
 
-def _encheres(nom, champs, condition, debut, fin):
+def _encheres(nom: str, champs: str, condition: str, debut: dt.date, fin: dt.date) -> list[dict[str, Any]]:
     """Résultats d'enchères par semaine : une requête chacune, bien sous la limite de 32 000 lignes."""
-    out, auj = [], dt.datetime.now(LONDRES).date()
-    for a, b in _semaines(debut, fin):
-        fini = b < auj - UN
-        x, y = (dt.datetime.combine(d, dt.time()) - dt.timedelta(hours=2) for d in (a, b + UN))
-        out += _garde(f"{nom}_{a}" + ("" if fini else "_en_cours"), fini, lambda: _sql(
-            f"""SELECT {champs} from "{ENCHERES}" where {condition} "deliveryStart">='{x.isoformat()}' and "deliveryStart"<'{y.isoformat()}'"""
-            + (' group by "auctionProduct","deliveryStart"' if "sum(" in champs else "")))
-    return out
+    regroupement = ' group by "auctionProduct","deliveryStart"' if "sum(" in champs else ""
+
+    def lire_semaine(lundi: dt.date, dimanche: dt.date) -> list[dict[str, Any]]:
+        du, au = (dt.datetime.combine(d, dt.time()) - dt.timedelta(hours=2) for d in (lundi, dimanche + UN_JOUR))
+        return interroger_neso(
+            f'SELECT {champs} from "{ENCHERES}" where {condition}'
+            f""" and "deliveryStart">='{du.isoformat()}' and "deliveryStart"<'{au.isoformat()}'{regroupement}"""
+        )
+
+    aujourd_hui = dt.datetime.now(LONDRES).date()
+    lignes: list[dict[str, Any]] = []
+    for lundi, dimanche in _semaines(debut, fin):
+        terminee = dimanche < aujourd_hui - UN_JOUR
+        fichier = f"{nom}_{lundi}" + ("" if terminee else "_en_cours")
+        lignes += garder(fichier, terminee, lambda a=lundi, b=dimanche: lire_semaine(a, b))  # type: ignore[misc]
+    return lignes
 
 
-def charger_prix_reserves(debut, fin):
-    return _encheres("reserves", 'distinct "auctionProduct" p,"clearingPrice" c,"deliveryStart" a',
-                     f""""auctionProduct" in ({",".join(f"'{p}'" for p in PRODUITS)}) and""", debut, fin)
+def _parmi(champ: str, valeurs: Iterable[str]) -> str:
+    return f'"{champ}" in ({",".join(f"{chr(39)}{valeur}{chr(39)}" for valeur in valeurs)})'
 
 
-def charger_volumes(nom, unites, debut, fin):
+def charger_prix_reserves(debut: dt.date, fin: dt.date) -> list[dict[str, Any]]:
+    """Lignes {p: produit, c: prix en £/MW/h, a: début de livraison}."""
+    champs = 'distinct "auctionProduct" p,"clearingPrice" c,"deliveryStart" a'
+    return _encheres("reserves", champs, _parmi("auctionProduct", PRODUITS), debut, fin)
+
+
+def charger_volumes(nom: str, unites: Iterable[str], debut: dt.date, fin: dt.date) -> list[tuple[str, float, str]]:
     """MW retenus aux enchères pour un groupe de batteries, additionnés par produit et par début de livraison."""
-    l = _encheres(f"volumes_{nom}", '"auctionProduct" p,"deliveryStart" a,sum("executedQuantity") q',
-                  f""""auctionUnit" in ({",".join(f"'{u}'" for u in unites)}) and""", debut, fin)
-    return [(x["p"], float(x["q"]), x["a"]) for x in l]
+    champs = '"auctionProduct" p,"deliveryStart" a,sum("executedQuantity") q'
+    lignes = _encheres(f"volumes_{nom}", champs, _parmi("auctionUnit", unites), debut, fin)
+    return [(x["p"], float(x["q"]), x["a"]) for x in lignes]
 
 
-# --- étude ----------------------------------------------------------------------------------------------------------
+# --- étude ------------------------------------------------------------------------------------------------------
 
-def etude(batterie=None, duree=2.0, rendement=.85, n_jours=90):
-    """Revenu simulé des n derniers jours. batterie : identifiant d'une batterie existante, ou rien pour un projet."""
-    from . import etudes
-    g = reglages()
-    fiche = next((b for b in g["batteries"] if b["id"] == batterie), None)
-    if batterie and not fiche:
-        raise ValueError("Batterie inconnue")
-    a = Actif(rendement=rendement if not fiche else .85, tarif_soutirage=0, cout_usage=8).model_dump()   # réglages du modèle figé
-    utile = fiche["utile_h"] if fiche else duree * _utile(a)
-    a = dict(a, energie_mwh=a["puissance_mw"] * utile / _utile(a))
-    c, mw = longue(utile), a["puissance_mw"]
-    groupe = [b for b in g["batteries"] if longue(b["utile_h"]) == c]
-    fin = dt.datetime.now(LONDRES).date() - UN
-    cibles = [fin - k * UN for k in range(n_jours - 1, -1, -1)]
-    debut, tot = cibles[0] - 77 * UN, cibles[0] - (FENETRE + 1) * UN      # 77 jours : de quoi entraîner la prévision
-    with _verrou:                                    # un seul téléchargement à la fois
-        brut = charger_prix(debut, fin)
-        pr = charger_prix_reserves(tot, fin)
-        vol = charger_volumes("longues" if c else "courtes", [u for b in groupe for u in b["unites"]], tot, fin)
-        propre = charger_volumes(fiche["id"], fiche["unites"], tot, fin) if fiche else None
-    J = entrees(brut, pr, cibles, debut, fin)
-    if not J:
+
+def etude(duree: float = 2.0, rendement: float = 0.85, nb_jours: int = 90) -> Resultat:
+    """Revenu simulé des derniers jours pour une batterie qui n'existe pas encore."""
+    reglage, utile = reglages(), duree * MARGE * rendement**0.5
+    semblables = [b for b in reglage["batteries"] if longue(b["utile_h"]) == longue(utile)]
+    unites = [unite for b in semblables for unite in b["unites"]]
+    fin = dt.datetime.now(LONDRES).date() - UN_JOUR
+    debut = fin - (nb_jours - 1) * UN_JOUR
+    with _verrou:  # un seul téléchargement à la fois
+        veille = charger_veille([debut + k * UN_JOUR for k in range(nb_jours)])
+        lignes = [(x["p"], float(x["c"]), x["a"]) for x in charger_prix_reserves(debut, fin)]
+        prix = grille(lignes, debut, nb_jours, "prix")
+        groupe = "longues" if longue(utile) else "courtes"
+        volumes = grille(charger_volumes(groupe, unites, debut, fin), debut, nb_jours, "somme")
+    jours = [d for d in sorted(veille) if prix[:, (d - debut).days].any()]
+    if not jours:
         raise ValueError("Pas encore assez de données britanniques pour cette période.")
-    jours = [j["date"] for j in J]
-    R = etudes.executer(taches(a, J, parts(vol, jours, sum(b["mw"] for b in groupe))))
-    res, arb = separer(np.concatenate([x[0] for x in R]).sum(2), mw)
-    agit = prix_par_jour(brut, jours).std(1)
-    if fiche:
-        n = (fin - tot).days + 1
-        V, C = grille(propre, tot, n, "somme"), grille([(x["p"], float(x["c"]), x["a"]) for x in pr], tot, n, "prix")
-        res = np.array([habitudes(V, C, (d - tot).days, fiche["mw"]) for d in jours])
-        ene = (g["existante"]["arbitrage"] * arb + g["existante"]["agitation"] * utile * agit) * fiche["echelle"]
-    else:
-        ene = g["projet"]["capture"] * arb + g["projet"]["prime"] * utile * agit
-    mois = sorted({f"{d:%Y-%m}" for d in jours})
-    m = np.array([f"{d:%Y-%m}" for d in jours])
-    an = lambda x, q=slice(None): float(x[q].mean() * 365)
-    return dict(mode="existante" if fiche else "projet", debut=str(jours[0]), fin=str(jours[-1]), jours=len(jours), utile_h=float(utile),
-                longue=bool(c), nom=fiche["nom"] if fiche else None, mw=fiche["mw"] if fiche else None,
-                total=an(res + ene), reserves=an(res), energie=an(ene),
-                mois=[dict(mois=k, jours=int((m == k).sum()), reserves=an(res, m == k), energie=an(ene, m == k)) for k in mois],
-                quotidien=[dict(date=str(d), reserves=float(r), energie=float(e)) for d, r, e in zip(jours, res, ene)],
-                precision=g["precision"]["existante" if fiche else "projet"])
+    rangs = [(d - debut).days for d in jours]
+    reserves = (volumes * prix).sum((0, 2))[rangs] / 2 / sum(b["mw"] for b in semblables)
+    achat_revente = optimum([veille[d] for d in jours], [utile], rendement)[0]
+    energie = reglage["projet"]["capture"] * achat_revente + reglage["projet"]["fixe"] * utile
+    mois_du_jour = np.array([f"{d:%Y-%m}" for d in jours])
+
+    def par_an(valeurs: Vecteur) -> float:
+        return float(valeurs.mean() * 365)
+
+    mois = []
+    for nom in np.unique(mois_du_jour):
+        du_mois = mois_du_jour == nom
+        mois.append(
+            {
+                "mois": str(nom),
+                "jours": int(du_mois.sum()),
+                "reserves": par_an(reserves[du_mois]),
+                "energie": par_an(energie[du_mois]),
+            }
+        )
+    return {
+        "debut": str(jours[0]),
+        "fin": str(jours[-1]),
+        "jours": len(jours),
+        "utile_h": float(utile),
+        "total": par_an(reserves + energie),
+        "reserves": par_an(reserves),
+        "energie": par_an(energie),
+        "mois": mois,
+        "quotidien": [
+            {"date": str(d), "reserves": float(r), "energie": float(e)}
+            for d, r, e in zip(jours, reserves, energie, strict=True)
+        ],
+        "precision": reglage["precision"],
+        "source": SOURCE,
+    }

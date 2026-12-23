@@ -1,153 +1,239 @@
 """Flux de trésorerie, indicateurs d'investissement et comparaison d'offres de tolling."""
+
 from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
 import numpy as np
 from scipy.optimize import brentq
 
+from .typage import Parametres, Resultat, Vecteur
 
 # Trajectoires à long terme : années avant que les réserves atteignent leur plancher, plancher (part du niveau
-# de départ), évolution annuelle des revenus d'énergie. Ce sont des hypothèses de Voltalon, pas des prévisions publiées.
-SCENARIOS = {"rapide": dict(annees=3, plancher=.2, energie=-.02), "central": dict(annees=6, plancher=.25, energie=0.0),
-             "lent": dict(annees=12, plancher=.4, energie=.01)}
+# de départ), évolution annuelle des revenus d'énergie. Hypothèses de Voltalon, pas des prévisions publiées.
+SCENARIOS: dict[str, dict[str, float]] = {
+    "rapide": {"annees": 3, "plancher": 0.2, "energie": -0.02},
+    "central": {"annees": 6, "plancher": 0.25, "energie": 0.0},
+    "lent": {"annees": 12, "plancher": 0.4, "energie": 0.01},
+}
+PLUS_LENT = {"rapide": "lent", "central": "lent", "lent": "central", "uniforme": "lent"}
 CHAMPS = ("energie", "reserve", "pv", "couts", "cycles")
+PERTE_PV = 0.995  # part de la production solaire gardée d'une année à l'autre
+SOH_MIN = 0.3
+
+Grille = Sequence[dict[str, Any]]  # revenus annuels (€) et cycles pour plusieurs niveaux de réserves k, croissants
 
 
-def trajectoire(f, n):
+def trajectoire(finance: Parametres, nb_annees: int) -> tuple[Vecteur, Vecteur]:
     """Pour chaque année : niveau des prix de réserve et facteur appliqué aux revenus d'énergie."""
-    ans = np.arange(n)
-    if f["scenario"] == "uniforme":
-        e = (1 - f["erosion_revenus"]) ** ans
-        return e * f["niveau_reserves"], e
-    s = SCENARIOS[f["scenario"]]
-    return f["niveau_reserves"] * (1 - (1 - s["plancher"]) * np.minimum(ans / s["annees"], 1)), (1 + s["energie"]) ** ans
+    annees = np.arange(nb_annees)
+    if finance["scenario"] == "uniforme":
+        erosion = (1 - finance["erosion_revenus"]) ** annees
+        return erosion * finance["niveau_reserves"], erosion
+    scenario = SCENARIOS[finance["scenario"]]
+    avancement = np.minimum(annees / scenario["annees"], 1)
+    niveaux = finance["niveau_reserves"] * (1 - (1 - scenario["plancher"]) * avancement)
+    return niveaux, (1 + scenario["energie"]) ** annees
 
 
-def a_niveau(grille, k):
-    """Revenus de l'actif quand les réserves valent k fois leur niveau actuel. La grille vient de dispatchs
+def a_niveau(grille: Grille, niveau: float) -> dict[str, float]:
+    """Revenus de l'actif quand les réserves valent `niveau` fois leur prix actuel. La grille vient de dispatchs
     ré-optimisés : quand les réserves baissent, la batterie se reporte sur l'arbitrage."""
-    x = [g["k"] for g in grille]
-    return {c: float(np.interp(k, x, [g[c] for g in grille])) for c in CHAMPS}
+    niveaux = [point["k"] for point in grille]
+    return {champ: float(np.interp(niveau, niveaux, [point[champ] for point in grille])) for champ in CHAMPS}
 
 
-def van(flux, taux):
-    return float(sum(f / (1 + taux) ** i for i, f in enumerate(flux)))
+def van(flux: Sequence[float], taux: float) -> float:
+    """Valeur actuelle nette ; le premier flux est à l'instant zéro."""
+    return float(sum(montant / (1 + taux) ** annee for annee, montant in enumerate(flux)))
 
 
-def tri(flux):
-    """None quand les flux ne changent pas de signe ou qu'aucun taux entre -90 % et 1000 % ne convient."""
-    if not (min(flux) < 0 < max(flux)):
+def tri(flux: Sequence[float]) -> float | None:
+    """Taux de rentabilité interne. None quand les flux ne changent pas de signe ou qu'aucun taux entre -90 % et
+    1000 % ne convient."""
+    if not min(flux) < 0 < max(flux):
         return None
-    f = lambda r: van(flux, r)
-    return float(brentq(f, -0.9, 10)) if f(-0.9) * f(10) < 0 else None
+    if van(flux, -0.9) * van(flux, 10) >= 0:
+        return None
+    return float(brentq(lambda taux: van(flux, taux), -0.9, 10))
 
 
-def retour(flux):
-    c = 0.0
-    for i, f in enumerate(flux):
-        if i and c < 0 <= c + f:
-            return round(i - 1 + -c / f, 2)
-        c += f
+def retour(flux: Sequence[float]) -> float | None:
+    """Années avant que le cumul redevienne positif."""
+    cumul = 0.0
+    for annee, montant in enumerate(flux):
+        if annee and cumul < 0 <= cumul + montant:
+            return round(annee - 1 + -cumul / montant, 2)
+        cumul += montant
     return None
 
 
-def annuite(capital, taux, n):
-    return capital / n if taux == 0 else capital * taux / (1 - (1 + taux) ** -n)
+def annuite(capital: float, taux: float, nb_annees: int) -> float:
+    return capital / nb_annees if taux == 0 else capital * taux / (1 - (1 + taux) ** -nb_annees)
 
 
-def flux_actif(a, f, grille, k_revenu=1.0, k_reserve=1.0):
-    """grille : revenus annuels (€) et cycles pour plusieurs niveaux de prix des réserves, triés par niveau k."""
-    P, E, n = a["puissance_mw"], a["energie_mwh"], f["duree_ans"]
-    capex = E * 1000 * f["capex_kwh"] + P * 1000 * f["capex_kw"] + a["pv_mwc"] * 1000 * f["capex_pv_kwc"]
-    dette = capex * f["part_dette"]
-    nd = min(f["duree_dette"], n)
-    serv = annuite(dette, f["taux_dette"], nd) if dette else 0.0
-    soh, reste, amort_aug, lignes = 1.0, dette, 0.0, []
-    niv, ener = trajectoire(f, n)
-    for y in range(1, n + 1):
-        invest = 0.0
-        if y == f["annee_augmentation"]:
-            invest = (1 - soh) * E * 1000 * f["cout_augmentation_kwh"]
-            soh, amort_aug = 1.0, invest / (n - y + 1)
-        base, ero = a_niveau(grille, niv[y - 1] * k_reserve), ener[y - 1] * k_revenu * f["taux_realisation"]
+def flux_actif(
+    actif: Parametres, finance: Parametres, grille: Grille, k_revenu: float = 1.0, k_reserve: float = 1.0
+) -> Resultat:
+    """Flux annuels d'un projet et indicateurs. k_revenu et k_reserve multiplient tous les revenus, ou les réserves."""
+    puissance_kw, energie_kwh = actif["puissance_mw"] * 1000, actif["energie_mwh"] * 1000
+    nb_annees, realisation = finance["duree_ans"], finance["taux_realisation"]
+    capex = (
+        energie_kwh * finance["capex_kwh"]
+        + puissance_kw * finance["capex_kw"]
+        + actif["pv_mwc"] * 1000 * finance["capex_pv_kwc"]
+    )
+    dette = capex * finance["part_dette"]
+    duree_dette = min(finance["duree_dette"], nb_annees)
+    service = annuite(dette, finance["taux_dette"], duree_dette) if dette else 0.0
+    niveaux, facteurs_energie = trajectoire(finance, nb_annees)
+    soh, reste_du, amortissement_ajoute = 1.0, dette, 0.0
+    lignes: list[dict[str, Any]] = []
+    for annee in range(1, nb_annees + 1):
+        investissement = 0.0
+        if annee == finance["annee_augmentation"]:
+            investissement = (1 - soh) * energie_kwh * finance["cout_augmentation_kwh"]
+            soh, amortissement_ajoute = 1.0, investissement / (nb_annees - annee + 1)
+        base = a_niveau(grille, niveaux[annee - 1] * k_reserve)
+        facteur = facteurs_energie[annee - 1] * k_revenu * realisation
         # L'énergie suit le SoH ; les réserves, vendues en puissance, n'en perdent que la moitié.
-        energie = (base["energie"] + base["couts"]) * soh * ero
-        reserve = base["reserve"] * (1 + soh) / 2 * k_revenu * f["taux_realisation"]
-        pv = base["pv"] * 0.995 ** (y - 1) * ero
+        energie = (base["energie"] + base["couts"]) * soh * facteur
+        reserve = base["reserve"] * (1 + soh) / 2 * k_revenu * realisation
+        pv = base["pv"] * PERTE_PV ** (annee - 1) * facteur
         brut = energie + reserve + pv
-        com = max(brut, 0) * f["commission_optimiseur"]
-        opex = P * 1000 * f["opex_kw_an"] * (1 + f["inflation_opex"]) ** (y - 1)
-        ebitda = brut - com - opex
-        inter = reste * f["taux_dette"] if y <= nd else 0.0
-        remb = serv - inter if y <= nd else 0.0
-        amo = capex / n + (amort_aug if y >= f["annee_augmentation"] > 0 else 0)
-        imp_p = max(ebitda - amo, 0) * f["impot"]
-        imp_e = max(ebitda - amo - inter, 0) * f["impot"]
-        lignes.append(dict(annee=y, soh=soh, niveau_reserves=float(niv[y - 1] * k_reserve), energie=energie, reserve=reserve, pv=pv, commission=-com, opex=-opex,
-                           ebitda=ebitda, investissement=-invest, impot=-imp_p, flux_projet=ebitda - imp_p - invest,
-                           service_dette=-(serv if y <= nd else 0), flux_fonds_propres=ebitda - imp_e - invest - (serv if y <= nd else 0),
-                           dscr=(ebitda - imp_e) / serv if (y <= nd and serv) else None))
-        reste -= remb
-        soh = max(soh - f["degradation_calendaire"] - f["degradation_1000_cycles"] * base["cycles"] * soh / 1000, 0.3)
-    projet = [-capex] + [l["flux_projet"] for l in lignes]
-    fp = [-(capex - dette)] + [l["flux_fonds_propres"] for l in lignes]
-    ds = [l["dscr"] for l in lignes if l["dscr"] is not None]
-    return dict(capex=capex, van=van(projet, f["taux_actualisation"]), tri=tri(projet), tri_fonds_propres=tri(fp),
-                retour=retour(projet), dscr_min=min(ds) if ds else None, flux=lignes, projet=projet)
+        commission = max(brut, 0) * finance["commission_optimiseur"]
+        opex = puissance_kw * finance["opex_kw_an"] * (1 + finance["inflation_opex"]) ** (annee - 1)
+        ebitda = brut - commission - opex
+        rembourse = annee <= duree_dette
+        interets = reste_du * finance["taux_dette"] if rembourse else 0.0
+        service_annee = service if rembourse else 0
+        amortissement = capex / nb_annees
+        if annee >= finance["annee_augmentation"] > 0:
+            amortissement += amortissement_ajoute
+        impot = max(ebitda - amortissement, 0) * finance["impot"]
+        impot_apres_interets = max(ebitda - amortissement - interets, 0) * finance["impot"]
+        lignes.append(
+            {
+                "annee": annee,
+                "soh": soh,
+                "niveau_reserves": float(niveaux[annee - 1] * k_reserve),
+                "energie": energie,
+                "reserve": reserve,
+                "pv": pv,
+                "commission": -commission,
+                "opex": -opex,
+                "ebitda": ebitda,
+                "investissement": -investissement,
+                "impot": -impot,
+                "flux_projet": ebitda - impot - investissement,
+                "service_dette": -service_annee,
+                "flux_fonds_propres": ebitda - impot_apres_interets - investissement - service_annee,
+                "dscr": (ebitda - impot_apres_interets) / service if service_annee else None,
+            }
+        )
+        reste_du -= service_annee - interets
+        usure = finance["degradation_1000_cycles"] * base["cycles"] * soh / 1000
+        soh = max(soh - finance["degradation_calendaire"] - usure, SOH_MIN)
+    projet = [-capex] + [ligne["flux_projet"] for ligne in lignes]
+    fonds_propres = [-(capex - dette)] + [ligne["flux_fonds_propres"] for ligne in lignes]
+    return {
+        "capex": capex,
+        "van": van(projet, finance["taux_actualisation"]),
+        "tri": tri(projet),
+        "tri_fonds_propres": tri(fonds_propres),
+        "retour": retour(projet),
+        "dscr_min": min((ligne["dscr"] for ligne in lignes if ligne["dscr"] is not None), default=None),
+        "flux": lignes,
+        "projet": projet,
+    }
 
 
-def sensibilites(a, f, base):
-    autres = {"rapide": "lent", "central": "lent", "lent": "central", "uniforme": "lent"}
-    ref = flux_actif(a, f, base)["van"]
-    cas = [("Revenus ±20 %", dict(k=.8), dict(k=1.2)),
-           ("Prix des réserves ±50 %", dict(r=.5), dict(r=1.5)),
-           ("CAPEX ±20 %", dict(capex=1.2), dict(capex=.8)),
-           ("Taux d'actualisation ±2 pts", dict(taux_actualisation=f["taux_actualisation"] + .02),
-            dict(taux_actualisation=max(f["taux_actualisation"] - .02, 0))),
-           ("Saturation : rapide ou lente", dict(scenario="rapide"), dict(scenario=autres[f["scenario"]])),
-           ("OPEX ±20 %", dict(opex_kw_an=f["opex_kw_an"] * 1.2), dict(opex_kw_an=f["opex_kw_an"] * .8)),
-           ("Dégradation ±30 %", dict(deg=1.3), dict(deg=.7))]
-    def v(d):
-        d = dict(d); g = dict(f); k = d.pop("k", 1.0); c = d.pop("capex", 1.0); z = d.pop("deg", 1.0); r = d.pop("r", 1.0)
-        for q in ("capex_kwh", "capex_kw", "capex_pv_kwc"): g[q] *= c
-        for q in ("degradation_calendaire", "degradation_1000_cycles"): g[q] *= z
-        g.update(d)
-        return flux_actif(a, g, base, k, r)["van"] - ref
-    r = [dict(facteur=n, bas=v(b), haut=v(h)) for n, b, h in cas]
-    return sorted(r, key=lambda x: -max(abs(x["bas"]), abs(x["haut"])))
+def sensibilites(actif: Parametres, finance: Parametres, grille: Grille) -> list[Resultat]:
+    """Variation de la VAN pour chaque facteur, dans le sens défavorable puis favorable. Le plus fort d'abord."""
+    reference = flux_actif(actif, finance, grille)["van"]
+
+    def ecart(change: Parametres | None = None, k_revenu: float = 1.0, k_reserve: float = 1.0) -> float:
+        return flux_actif(actif, finance | (change or {}), grille, k_revenu, k_reserve)["van"] - reference
+
+    def fois(facteur: float, *champs: str) -> Parametres:
+        return {champ: finance[champ] * facteur for champ in champs}
+
+    capex = ("capex_kwh", "capex_kw", "capex_pv_kwc")
+    usure = ("degradation_calendaire", "degradation_1000_cycles")
+    taux = finance["taux_actualisation"]
+    effets = [
+        ("Revenus ±20 %", ecart(k_revenu=0.8), ecart(k_revenu=1.2)),
+        ("Prix des réserves ±50 %", ecart(k_reserve=0.5), ecart(k_reserve=1.5)),
+        ("CAPEX ±20 %", ecart(fois(1.2, *capex)), ecart(fois(0.8, *capex))),
+        (
+            "Taux d'actualisation ±2 pts",
+            ecart({"taux_actualisation": taux + 0.02}),
+            ecart({"taux_actualisation": max(taux - 0.02, 0)}),
+        ),
+        (
+            "Saturation : rapide ou lente",
+            ecart({"scenario": "rapide"}),
+            ecart({"scenario": PLUS_LENT[finance["scenario"]]}),
+        ),
+        ("OPEX ±20 %", ecart(fois(1.2, "opex_kw_an")), ecart(fois(0.8, "opex_kw_an"))),
+        ("Dégradation ±30 %", ecart(fois(1.3, *usure)), ecart(fois(0.7, *usure))),
+    ]
+    resultats = [{"facteur": nom, "bas": bas, "haut": haut} for nom, bas, haut in effets]
+    return sorted(resultats, key=lambda x: -max(abs(x["bas"]), abs(x["haut"])))
 
 
-def tolling(offres, marchand, taux, profil, horizon, disponibilite, commission):
+def tolling(
+    offres: Sequence[Parametres],
+    marchand: Sequence[float],
+    taux: float,
+    profil: Sequence[float],
+    horizon: int,
+    disponibilite: float,
+    commission: float,
+) -> list[Resultat]:
     """Ramène chaque offre au même horizon : contrat, puis vente au marché jusqu'au terme.
 
     marchand : tirages du revenu marchand an 1, €/MW/an, coûts et disponibilité déduits.
     profil : évolution annuelle du revenu marchand, 1 en an 1.
     """
-    m = np.asarray(marchand, float)
-    ans = np.arange(horizon)
-    marche = m[:, None] * np.asarray(profil, float)[:horizon]
-    act = (1 + taux) ** -(ans + 1.0)
-    annu = act.sum()
-    def bilan(nom, typ, R, duree):
-        eq = R @ act / annu
-        return dict(nom=nom, type=typ, duree_ans=duree, p10=float(np.quantile(eq, .1)), p50=float(np.quantile(eq, .5)),
-                    p90=float(np.quantile(eq, .9)), van_p50=float(np.quantile(R @ act, .5)),
-                    annuel=[float(x) for x in np.quantile(R, .5, axis=0)],
-                    part_garantie=0.0)
-    res = [bilan("Vente au marché", "marché", marche * (1 - commission), 0)]
-    for o in offres:
-        manque = max(o["dispo_garantie"] - disponibilite, 0) * 100
-        fixe = o["fixe_eur_mw_an"] * (1 + o["indexation"]) ** ans * max(1 - manque * o["penalite"] / 100, 0)
-        if o["type"] == "fixe":
-            c, gar = np.broadcast_to(fixe, marche.shape), fixe
-        elif o["type"] == "plancher":
-            c, gar = fixe + o["part_proprietaire"] * np.maximum(marche - fixe, 0), fixe
+    annees = np.arange(horizon)
+    marche = np.asarray(marchand, float)[:, None] * np.asarray(profil, float)[:horizon]  # [tirage, année]
+    au_marche = marche * (1 - commission)
+    actualisation = (1 + taux) ** -(annees + 1.0)
+
+    def bilan(nom: str, contrat: str, revenus: Vecteur, duree: int, garanti: Vecteur) -> Resultat:
+        valeurs = revenus @ actualisation
+        equivalents = valeurs / actualisation.sum()
+        van_p50 = float(np.quantile(valeurs, 0.5))
+        return {
+            "nom": nom,
+            "type": contrat,
+            "duree_ans": duree,
+            "p10": float(np.quantile(equivalents, 0.1)),
+            "p50": float(np.quantile(equivalents, 0.5)),
+            "p90": float(np.quantile(equivalents, 0.9)),
+            "van_p50": van_p50,
+            "annuel": [float(x) for x in np.quantile(revenus, 0.5, axis=0)],
+            "part_garantie": float(garanti @ actualisation / max(van_p50, 1e-9)),
+        }
+
+    resultats = [bilan("Vente au marché", "marché", au_marche, 0, np.zeros(horizon))]
+    for offre in offres:
+        points_manquants = max(offre["dispo_garantie"] - disponibilite, 0) * 100
+        apres_penalite = max(1 - points_manquants * offre["penalite"] / 100, 0)
+        fixe = offre["fixe_eur_mw_an"] * (1 + offre["indexation"]) ** annees * apres_penalite
+        part = offre["part_proprietaire"]
+        if offre["type"] == "fixe":
+            contrat, garanti = np.broadcast_to(fixe, marche.shape), fixe
+        elif offre["type"] == "plancher":
+            contrat, garanti = fixe + part * np.maximum(marche - fixe, 0), fixe
         else:
-            c, gar = o["part_proprietaire"] * marche, 0 * fixe
-        dans = ans < o["duree_ans"]
-        R = np.where(dans, c, marche * (1 - commission))
-        b = bilan(o["nom"], o["type"], R, o["duree_ans"])
-        b["part_garantie"] = float((gar * dans) @ act / max(np.quantile(R @ act, .5), 1e-9))
-        res.append(b)
-    ref = res[0]["p50"]
-    for b in res:
-        b["ecart_marche"] = b["p50"] - ref
-    return sorted(res, key=lambda b: -b["p50"])
+            contrat, garanti = part * marche, np.zeros(horizon)
+        sous_contrat = annees < offre["duree_ans"]
+        revenus = np.where(sous_contrat, contrat, au_marche)
+        resultats.append(bilan(offre["nom"], offre["type"], revenus, offre["duree_ans"], garanti * sous_contrat))
+    reference = resultats[0]["p50"]
+    for resultat in resultats:
+        resultat["ecart_marche"] = resultat["p50"] - reference
+    return sorted(resultats, key=lambda x: -x["p50"])

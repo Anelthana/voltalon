@@ -1,0 +1,13 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "files": { "includes": ["voltalon/static/**/*.js", "voltalon/static/**/*.css"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "linter": {
+    "rules": {
+      "complexity": { "noImportantStyles": "off" },
+      "correctness": { "noUndeclaredVariables": "error", "noUnusedVariables": "error", "noUnusedImports": "error" },
+      "style": { "noDescendingSpecificity": "off" }
+    }
+  },
+  "overrides": [{ "includes": ["**/en.js"], "formatter": { "enabled": false } }]
+}

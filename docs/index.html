@@ -82,17 +82,16 @@ footer{background:var(--o)}
 </div></div></section>
 
 <section class="sombre"><div>
-<div class="gros">96<i>%</i></div>
-<h2>Le test sur 100 vraies batteries</h2>
-<p>En moyenne, des batteries britanniques ont gagné 96 % de ce que prévoit le modèle, sur 73 jours de 2026 qui n’ont pas servi à le régler. Mais il a fallu s’y reprendre à deux fois.</p>
+<div class="gros">164</div>
+<h2>vraies batteries, jour par jour</h2>
+<p>Choisis une batterie britannique et un jour : le logiciel calcule ce qu’elle a gagné. Rien n’est simulé. Il part de données publiques et suit la méthode publiée par un indice professionnel. Le marché de capacité est compté quand le contrat de la batterie est connu.</p>
 </div></section>
 
 <section><div>
-<h2>Mon premier modèle se trompait.</h2>
-<p>Une batterie gagne aussi de l’argent en restant prête à aider le réseau : ce sont les « réserves ». Mon premier modèle en comptait beaucoup trop, et pas assez d’achat-revente. Les deux erreurs se compensaient en partie : le total semblait correct (85 %), le détail était faux.</p>
-<p>Une fois corrigé, le détail est bien plus juste. Il reste des erreurs : un jour précis ou une batterie précise restent durs à prévoir.</p>
+<h2>Et une batterie qui n’existe pas encore ?</h2>
+<p>Là, il faut simuler. J’ai réglé mon modèle sur 2026, puis je l’ai testé sur un hiver qu’il n’avait jamais vu. Les vraies batteries ont gagné 85 % de ce qu’il prévoyait : il était trop optimiste.</p>
 <div class="barres" id="barres"></div>
-<p class="fin">En livres par MW et par an. Revenu réel reconstitué à partir de données publiques.</p>
+<p class="fin">En livres par MW et par an, moyenne de 89 à 101 batteries, hors marché de capacité. Une batterie seule peut s’en écarter beaucoup. J’annonçais 96 % avant : ma mesure du réel était moins juste, j’ai retiré ce chiffre.</p>
 </div></section>
 
 <footer><div>
@@ -137,6 +136,6 @@ function joue(){
 for(const i of["charge","vente"])$(i).addEventListener("input",joue);
 joue();
 const taille=new ResizeObserver(dessine);taille.observe($("courbe"));
-const l=(n,v,c)=>`<div class="b"><span>${n}</span><i><u style="width:${v/600}%;background:${c}"></u></i><b>${v.toLocaleString("fr-FR")} £</b></div>`;
-$("barres").innerHTML=[["Total",47700,56300,49500],["Réserves",17000,42500,15600],["Énergie et équilibrage",30700,13800,33900]].map(([n,a,b,c])=>`<div><h3>${n}</h3>${l("Réel",a,"#111")}${l("Avant",b,"#ff8b68")}${l("Corrigé",c,"#ff3a00")}</div>`).join("");
+const l=(n,v,c)=>`<div class="b"><span>${n}</span><i><u style="width:${v/700}%;background:${c}"></u></i><b>${v.toLocaleString("fr-FR")} £</b></div>`;
+$("barres").innerHTML=[["Réglage : avril à décembre 2026",65400,61600],["Test : hiver 2025-2026",39000,45900]].map(([n,a,b])=>`<div><h3>${n}</h3>${l("Réel",a,"#111")}${l("Simulé",b,"#ff3a00")}</div>`).join("");
 }</script></body></html>

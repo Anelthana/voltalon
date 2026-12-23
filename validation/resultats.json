@@ -1,361 +1,123 @@
 {
- "periode": [
-  "2026-04-06",
-  "2026-12-14"
- ],
- "batteries": 100,
- "batteries_avec_compteur": 163,
- "mw": 4305,
- "unite": "£/MW/an, moyenne pondérée par la puissance",
- "rendement_mesure": 0.855,
- "reel_sur_standard_autre_methode": 0.854,
- "groupes": {
-  "calage": {
-   "jours": 54,
-   "reel": {
-    "total": 40032,
-    "reserves": 11019,
-    "energie_et_equilibrage": 29013
-   },
-   "standard": {
-    "total": 47759,
-    "reserves": 36712,
-    "energie_et_equilibrage": 11048,
-    "reel_sur_simule": 0.838,
-    "intervalle_95": [
-     0.741,
-     0.943
-    ],
-    "erreur_par_jour": 0.488,
-    "erreur_par_batterie": 0.332,
-    "par_batterie_10_50_90": [
-     0.56,
-     0.875,
-     1.14
-    ],
-    "correlation_entre_jours": 0.8,
-    "correlation_entre_batteries": 0.392
-   },
-   "projet": {
-    "total": 42726,
-    "reserves": 13464,
-    "energie_et_equilibrage": 29261,
-    "reel_sur_simule": 0.937,
-    "intervalle_95": [
-     0.835,
-     1.032
-    ],
-    "erreur_par_jour": 0.393,
-    "erreur_par_batterie": 0.285,
-    "par_batterie_10_50_90": [
-     0.602,
-     0.946,
-     1.313
-    ],
-    "correlation_entre_jours": 0.853,
-    "correlation_entre_batteries": 0.334
-   },
-   "existante": {
-    "jours": 45,
-    "reel": 38962,
-    "total": 38511,
-    "reserves": 12919,
-    "energie_et_equilibrage": 25592,
-    "reel_sur_simule": 1.012,
-    "intervalle_95": [
-     0.896,
-     1.122
-    ],
-    "erreur_par_jour": 0.384,
-    "erreur_par_batterie": 0.177,
-    "par_batterie_10_50_90": [
-     0.842,
-     0.947,
-     1.247
-    ],
-    "correlation_entre_jours": 0.866,
-    "correlation_entre_batteries": 0.84
-   },
-   "a_servi_a_regler": [
-    "projet",
-    "existante"
-   ]
-  },
-  "automne": {
-   "jours": 26,
-   "reel": {
-    "total": 45244,
-    "reserves": 14047,
-    "energie_et_equilibrage": 31196
-   },
-   "standard": {
-    "total": 61845,
-    "reserves": 45770,
-    "energie_et_equilibrage": 16074,
-    "reel_sur_simule": 0.732,
-    "intervalle_95": [
-     0.6,
-     0.834
-    ],
-    "erreur_par_jour": 0.5,
-    "erreur_par_batterie": 0.549,
-    "par_batterie_10_50_90": [
-     0.347,
-     0.797,
-     1.068
-    ],
-    "correlation_entre_jours": 0.913,
-    "correlation_entre_batteries": 0.24
-   },
-   "projet": {
-    "total": 53891,
-    "reserves": 17630,
-    "energie_et_equilibrage": 36262,
-    "reel_sur_simule": 0.84,
-    "intervalle_95": [
-     0.664,
-     0.987
-    ],
-    "erreur_par_jour": 0.517,
-    "erreur_par_batterie": 0.446,
-    "par_batterie_10_50_90": [
-     0.407,
-     0.902,
-     1.228
-    ],
-    "correlation_entre_jours": 0.816,
-    "correlation_entre_batteries": 0.246
-   },
-   "existante": {
-    "jours": 26,
-    "reel": 45244,
-    "total": 46722,
-    "reserves": 14744,
-    "energie_et_equilibrage": 31978,
-    "reel_sur_simule": 0.968,
-    "intervalle_95": [
-     0.79,
-     1.109
-    ],
-    "erreur_par_jour": 0.41,
-    "erreur_par_batterie": 0.261,
-    "par_batterie_10_50_90": [
-     0.651,
-     0.931,
-     1.308
-    ],
-    "correlation_entre_jours": 0.898,
-    "correlation_entre_batteries": 0.793
-   },
-   "a_servi_a_regler": [
-    "existante"
-   ]
-  },
-  "decembre": {
-   "jours": 13,
-   "reel": {
-    "total": 49907,
-    "reserves": 34649,
-    "energie_et_equilibrage": 15258
-   },
-   "standard": {
-    "total": 57195,
-    "reserves": 48366,
-    "energie_et_equilibrage": 8829,
-    "reel_sur_simule": 0.873,
-    "intervalle_95": [
-     0.495,
-     1.049
-    ],
-    "erreur_par_jour": 0.443,
-    "erreur_par_batterie": 0.868,
-    "par_batterie_10_50_90": [
-     -0.004,
-     0.864,
-     1.794
-    ],
-    "correlation_entre_jours": 0.966,
-    "correlation_entre_batteries": 0.164
-   },
-   "projet": {
-    "total": 45494,
-    "reserves": 16610,
-    "energie_et_equilibrage": 28884,
-    "reel_sur_simule": 1.097,
-    "intervalle_95": [
-     0.474,
-     1.476
-    ],
-    "erreur_par_jour": 0.848,
-    "erreur_par_batterie": 0.875,
-    "par_batterie_10_50_90": [
-     -0.006,
-     1.064,
-     2.383
-    ],
-    "correlation_entre_jours": 0.932,
-    "correlation_entre_batteries": -0.036
-   },
-   "existante": {
-    "jours": 13,
-    "reel": 49907,
-    "total": 55455,
-    "reserves": 25134,
-    "energie_et_equilibrage": 30321,
-    "reel_sur_simule": 0.9,
-    "intervalle_95": [
-     0.513,
-     1.1
-    ],
-    "erreur_par_jour": 0.428,
-    "erreur_par_batterie": 0.639,
-    "par_batterie_10_50_90": [
-     0.024,
-     0.869,
-     1.712
-    ],
-    "correlation_entre_jours": 0.971,
-    "correlation_entre_batteries": 0.692
-   },
-   "a_servi_a_regler": [
-    "existante"
-   ]
-  },
-  "scelles": {
-   "jours": 34,
-   "reel": {
-    "total": 48792,
-    "reserves": 12612,
-    "energie_et_equilibrage": 36180
-   },
-   "standard": {
-    "total": 51686,
-    "reserves": 37826,
-    "energie_et_equilibrage": 13861,
-    "reel_sur_simule": 0.944,
-    "intervalle_95": [
-     0.838,
-     1.059
-    ],
-    "erreur_par_jour": 0.359,
-    "erreur_par_batterie": 0.265,
-    "par_batterie_10_50_90": [
-     0.624,
-     0.958,
-     1.286
-    ],
-    "correlation_entre_jours": 0.842,
-    "correlation_entre_batteries": 0.543
-   },
-   "projet": {
-    "total": 47769,
-    "reserves": 13744,
-    "energie_et_equilibrage": 34025,
-    "reel_sur_simule": 1.021,
-    "intervalle_95": [
-     0.929,
-     1.13
-    ],
-    "erreur_par_jour": 0.286,
-    "erreur_par_batterie": 0.268,
-    "par_batterie_10_50_90": [
-     0.644,
-     1.039,
-     1.411
-    ],
-    "correlation_entre_jours": 0.9,
-    "correlation_entre_batteries": 0.483
-   },
-   "existante": {
-    "jours": 27,
-    "reel": 51727,
-    "total": 47592,
-    "reserves": 14734,
-    "energie_et_equilibrage": 32858,
-    "reel_sur_simule": 1.087,
-    "intervalle_95": [
-     0.985,
-     1.185
-    ],
-    "erreur_par_jour": 0.253,
-    "erreur_par_batterie": 0.191,
-    "par_batterie_10_50_90": [
-     0.869,
-     1.048,
-     1.356
-    ],
-    "correlation_entre_jours": 0.926,
-    "correlation_entre_batteries": 0.843
-   },
-   "a_servi_a_regler": []
-  }
- },
- "hors_calage": {
-  "jours": 73,
+ "unite": "£/MW/an, moyenne pondérée par la puissance, hors marché de capacité",
+ "reglage": {
+  "du": "2026-04-01",
+  "au": "2026-12-14",
+  "jours": 258,
+  "batteries": 101,
+  "mw": 4172,
   "reel": {
-   "total": 47726,
-   "reserves": 17048,
-   "energie_et_equilibrage": 30679
-  },
-  "standard": {
-   "total": 56285,
-   "reserves": 42532,
-   "energie_et_equilibrage": 13753,
-   "reel_sur_simule": 0.848,
-   "intervalle_95": [
-    0.766,
-    0.92
-   ],
-   "erreur_par_jour": 0.426,
-   "erreur_par_batterie": 0.366,
-   "par_batterie_10_50_90": [
-    0.519,
-    0.854,
-    1.174
-   ],
-   "correlation_entre_jours": 0.914,
-   "correlation_entre_batteries": 0.403
+   "total": 65373,
+   "reserves": 15198,
+   "energie_et_equilibrage": 50174,
+   "marche": 57763,
+   "equilibrage": -6905,
+   "ecarts": -683,
+   "frequence": 10528,
+   "autres_reserves": 4670
   },
   "projet": {
-   "total": 49545,
-   "reserves": 15639,
-   "energie_et_equilibrage": 33906,
-   "reel_sur_simule": 0.963,
+   "total": 61632,
+   "reserves": 15215,
+   "energie_et_equilibrage": 46417,
+   "reel_sur_simule": 1.061,
    "intervalle_95": [
-    0.846,
-    1.077
+    1.029,
+    1.102
    ],
-   "erreur_par_jour": 0.515,
-   "erreur_par_batterie": 0.33,
+   "erreur_jour_du_parc": 0.183,
+   "erreur_par_batterie": 0.283,
+   "erreur_une_batterie_un_jour": 0.459,
    "par_batterie_10_50_90": [
-    0.549,
-    0.958,
-    1.373
+    0.725,
+    1.001,
+    1.489
    ],
-   "correlation_entre_jours": 0.85,
-   "correlation_entre_batteries": 0.324
+   "correlation_entre_jours": 0.938,
+   "correlation_entre_batteries": 0.338
+  },
+  "standard": {
+   "jours": 229,
+   "reel": 64024,
+   "reel_reserves": 15065,
+   "total": 54906,
+   "reserves": 40860,
+   "energie_et_equilibrage": 14046,
+   "reel_sur_simule": 1.166,
+   "intervalle_95": [
+    1.104,
+    1.227
+   ],
+   "erreur_jour_du_parc": 0.248,
+   "erreur_par_batterie": 0.289,
+   "erreur_une_batterie_un_jour": 0.483,
+   "par_batterie_10_50_90": [
+    0.837,
+    1.139,
+    1.572
+   ],
+   "correlation_entre_jours": 0.862,
+   "correlation_entre_batteries": 0.635
   }
  },
- "calage_environ_1h": {
-  "batteries": 37,
-  "reel": 34407,
-  "reel_reserves": 26922,
-  "projet": 38447,
-  "projet_reserves": 24643,
-  "standard": 41439,
-  "standard_reserves": 37878,
-  "saturation_30": 20244,
-  "saturation_10": 13235
- },
- "calage_environ_2h": {
-  "batteries": 63,
-  "reel": 42842,
-  "reel_reserves": 3077,
-  "projet": 44863,
-  "projet_reserves": 7881,
-  "standard": 50916,
-  "standard_reserves": 36129,
-  "saturation_30": 31503,
-  "saturation_10": 25101
+ "test": {
+  "du": "2025-11-15",
+  "au": "2026-03-31",
+  "jours": 137,
+  "batteries": 89,
+  "mw": 3695,
+  "reel": {
+   "total": 39017,
+   "reserves": 11875,
+   "energie_et_equilibrage": 27142,
+   "marche": 10079,
+   "equilibrage": 18438,
+   "ecarts": -1374,
+   "frequence": 9095,
+   "autres_reserves": 2780
+  },
+  "projet": {
+   "total": 45882,
+   "reserves": 11883,
+   "energie_et_equilibrage": 33999,
+   "reel_sur_simule": 0.85,
+   "intervalle_95": [
+    0.794,
+    0.885
+   ],
+   "erreur_jour_du_parc": 0.241,
+   "erreur_par_batterie": 0.505,
+   "erreur_une_batterie_un_jour": 0.638,
+   "par_batterie_10_50_90": [
+    0.335,
+    0.834,
+    1.222
+   ],
+   "correlation_entre_jours": 0.915,
+   "correlation_entre_batteries": 0.347
+  },
+  "standard": {
+   "jours": 57,
+   "reel": 42230,
+   "reel_reserves": 9657,
+   "total": 29967,
+   "reserves": 23794,
+   "energie_et_equilibrage": 6173,
+   "reel_sur_simule": 1.409,
+   "intervalle_95": [
+    1.267,
+    1.557
+   ],
+   "erreur_jour_du_parc": 0.327,
+   "erreur_par_batterie": 0.557,
+   "erreur_une_batterie_un_jour": 0.591,
+   "par_batterie_10_50_90": [
+    0.655,
+    1.304,
+    1.91
+   ],
+   "correlation_entre_jours": 0.855,
+   "correlation_entre_batteries": 0.505
+  }
  }
 }

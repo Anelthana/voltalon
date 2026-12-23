@@ -8,7 +8,7 @@ Free, open-source software to estimate what a grid-connected battery (BESS) can 
 
 The app is available in English and French. It picks the language of your browser, and a button at the top right switches between the two.
 
-> A study tool, with no warranty. Results are simulations, not investment advice. Compared with 100 real British batteries, the standard model heavily overestimates reserves; a corrected model exists for Great Britain only: see [Validation](validation/README.md). No French revenue is public. Independent project, not affiliated with any of the companies and organisations mentioned.
+> A study tool, with no warranty. Results are simulations, not investment advice. Only the revenue of existing British batteries is measured. Compared with them, the standard model heavily overestimates reserves: see [Validation](validation/README.md). No French revenue is public. Independent project, not affiliated with any of the companies and organisations mentioned.
 
 ![Market benchmark page: monthly revenue of a typical battery](docs/application.png)
 
@@ -29,7 +29,7 @@ The first launch installs the libraries and loads about 14 months of prices, whi
 | Asset replay | What could this asset have earned over a period? |
 | Public comparison | Is Voltalon close to figures published by others? |
 | Real batteries | Does Voltalon behave like real French batteries? |
-| Great Britain | How much does a British battery earn, as a project or an existing asset? |
+| Great Britain | What did a given British battery earn on a given day? What would a project earn? |
 | Performance audit | Why is actual revenue below the benchmark? |
 | Valuation | IRR, NPV, debt, sensitivities |
 | Sizing | Which storage duration? |
@@ -46,7 +46,7 @@ No prices are shipped with the software: each user loads them directly from the 
 - **aFRR energy in France: actual.** RTE, Balancing page: activated volumes and weighted average price, per quarter-hour. The activated share of an offer is the volume activated in France divided by 950 MW, the average of offers over 13 sampled days.
 - **French battery fleet: actual.** RTE éCO2mix through ODRÉ, Licence Ouverte 2.0. The feed only keeps about two months; the local history grows with each launch.
 - **French reserve volumes and fleet power: actual.** RTE, Services portal; national registry of storage installations through ODRÉ, Licence Ouverte 2.0.
-- **Great Britain: actual.** Elexon market prices and NESO reserve auctions, loaded when the page is opened.
+- **Great Britain: actual.** Elexon schedules, meters and prices, NESO reserve auctions and LCCC day-ahead prices, loaded when the page is opened. Capacity market contracts (NESO register) are shipped with the software.
 - **Modelled**, from adjustable assumptions: intraday and French aFRR capacity before 2026. An import (Data page) replaces them and takes priority over any automatic loading.
 - **Solar: modelled** (solar geometry and random cloud cover).
 
@@ -69,29 +69,46 @@ The app shows how much of the revenue depends on modelled prices.
 - Reserves in France: per MW, a battery cannot sell more than what RTE buys divided by the power of all batteries (national registry). This is an average maximum, not a forecast. The setting "Reserve cap" can remove it, or reduce aFRR to what transmission-connected batteries appear to deliver (24% of their power up, 17% down, late 2026): see [Validation](validation/README.md#france).
 - Reserves outside France and Great Britain: excluded until their prices are imported, because no actual price is loaded.
 - Default round-trip efficiency: 77%, auxiliaries included, measured on French batteries. The Great Britain mode keeps 85%, measured on British batteries.
-- Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement. Our own British comparison gives 84 to 85% for the standard model.
+- Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement. Our own British comparison does not confirm it: on an unseen winter, real batteries earned 85% of the revenue simulated by the Great Britain model, but 141% of the standard model's.
 - No actual revenue of a French battery is public. The Real batteries page validates behaviour (charging and discharging times and prices), not revenue.
 - Intraday: no free French source that can be reused automatically was found. Nord Pool and EPEX sell the history; JAO's terms forbid collection by robots. The effect is small: removing or doubling the modelled gap between intraday and day-ahead changes revenue by about 2% (76 days from January to October 2026).
 
 ## Validation
 
-On 100 real British batteries and 73 days never used for tuning (in £/MW/year):
+**Existing British batteries are measured, not simulated.** Choose one of 164 batteries and a day since April 2025: Voltalon rebuilds its revenue from public data, with the method used by industry indices. The capacity market is added for 111 of them. For 22 batteries compared with another public source over a month, the median gap is £4,300/MW/year, on revenues of £107,000 to £143,000. The largest gaps come from different calculation conventions.
 
-| | Real | Standard model | Great Britain mode, project |
+**Projects are simulated.** The model was tuned on April to December 2026, frozen, then tested on a winter it had never seen (in £/MW/year, capacity market excluded):
+
+| | Real | Simulated | Real / simulated |
 |---|---|---|---|
-| Total | 47,700 | 56,300 | 49,500 |
-| Reserves | 17,000 | 42,500 | 15,600 |
-| Energy and balancing | 30,700 | 13,800 | 33,900 |
+| Tuning, April to December 2026 | 65,400 | 61,600 | 106% |
+| Test, winter 2025-26 | 39,000 | 45,900 | 85% |
 
-- The standard model, without a reserve cap, overestimates reserves and underestimates energy: its total is only close because these errors partly cancel out.
-- The Great Britain mode fixes the split, but the gap changes with the period, and it is not better day by day.
-- For an existing battery, a second mode uses its past results: 19% error per battery, on 27 days kept for that single test.
+- On the test, one battery alone is off by about 51%. No model tested predicts one battery on one day.
+- The standard model, without a reserve cap, sells almost three times too much reserve (40,900 against 15,100) and earns too little on energy.
+- Earlier versions announced 96%. That figure rested on a less accurate measurement of real revenue and is withdrawn.
 
 Method, limits and script: [validation/README.md](validation/README.md).
 
-## Tests
+## Development
 
-    python -m pytest
+    python -m pip install -r requirements-dev.txt
+    python -m pytest --cov
+    ruff check . && ruff format --check . && mypy
+
+These checks run on every push, on Windows, macOS and Linux, along with a search for known vulnerabilities in dependencies. The interface (`voltalon/static/js`) has no build step; it is checked with [Biome](https://biomejs.dev).
+
+| Files | Content |
+|---|---|
+| `moteur.py`, `prevision.py` | daily optimisation, price forecast |
+| `marche.py` | public sources, imports, local database |
+| `etudes.py`, `projet.py`, `finance.py`, `audit.py`, `calage.py` | studies shown in the interface |
+| `mesure.py`, `britannique.py` | Great Britain: measured revenue, simulated projects |
+| `execution.py` | parallel processes, cached results |
+| `app.py` | API, MCP and web server |
+| `static/js/pages/` | one file per page |
+
+Dependencies are declared in `pyproject.toml`; `requirements.txt` and `requirements-dev.txt` lock their versions.
 
 ## Licence
 

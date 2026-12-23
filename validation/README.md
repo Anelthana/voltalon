@@ -1,79 +1,87 @@
 # Validation against real batteries
 
-Voltalon compared with 100 real British batteries (4.3 GW), on 127 days from April to December 2026. No French battery publishes its revenue; in Great Britain it can be rebuilt from public data, one battery at a time.
+In Great Britain, the revenue of each grid battery can be rebuilt from public data, one day at a time. No French battery publishes its revenue, so France is checked on behaviour only.
 
-Three models are compared:
+Voltalon therefore does two different things:
 
-- **Standard**: the model used for every other country.
-- **Project**: British mode for a battery with no track record.
-- **Existing**: British mode for a battery whose past results are known.
+- **An existing British battery, on a given day: measured.** No model. 164 batteries, any day since 1 April 2025.
+- **A project with no track record: simulated.** The model is then judged against the measured revenue of real batteries.
 
-## Results on days never used for tuning
+## Measured revenue of one battery on one day
 
-Average revenue in £/MW/year, weighted by power, on 73 days from August to December:
+The method follows the one published by [Modo Energy](https://modoenergy.com/benchmarks/methodology/asset/gb), whose index is an industry reference:
 
-| | Real | Standard | Project |
-|---|---|---|---|
-| Total | 47,700 | 56,300 | 49,500 |
-| Reserves | 17,000 | 42,500 | 15,600 |
-| Energy and balancing | 30,700 | 13,800 | 33,900 |
-| Real / simulated (95% interval) | | 85% (77 to 92%) | 96% (85 to 108%) |
-| Error, one day | | 43% | 52% |
-| Error, one battery | | 37% | 33% |
-
-The existing mode was designed after seeing part of these days. It can only be judged on the 27 sealed days it could simulate, out of 40 drawn at random and opened once, after the model was frozen. Real revenue on those days: £51,700.
-
-| 27 sealed days | Existing |
+| Source | Calculation |
 |---|---|
-| Total | 47,600 |
-| Reserves | 14,700 |
-| Energy and balancing | 32,900 |
-| Real / simulated (95% interval) | 109% (99 to 119%) |
-| Error, one day | 25% |
-| Error, one battery | 19% |
+| Market | Declared schedule (PN): the hourly part at the day-ahead price, the rest at the market index price |
+| Balancing | Balancing mechanism payments |
+| Deviations | (meter - schedule - balancing volume) x imbalance price, leaving out energy delivered as frequency response |
+| Reserves | MW won in the NESO auctions x clearing price |
+| Capacity market | Yearly contract from the public register x auction price, indexed and spread by month like the official payments. Shown separately |
 
-**What holds**
+**Checks** (one-off, 23 December 2026)
 
-- The split between reserves and energy is now realistic. The standard model sold far too much reserve and earned too little on energy; both errors partly cancelled out in its total.
-- For a known battery, its own habits are the best predictor: the error for one battery drops to 19%.
+- Two programs written separately give the same average revenue for 100 batteries over 258 days: £63,261 and £63,263/MW/year (before the power correction below).
+- One battery, 23 November to 22 December 2026, against the split shown by BESScope, Deep Delved Limited ([bess.deepdelved.com](https://bess.deepdelved.com)). Blackhillock 3, £/MW/year: balancing -122,391 in both, each reserve identical, market 179,392 against 178,843, deviations -375 against 1,249.
+- 22 of the 25 batteries ranked highest by BESScope over that month could be matched. Capacity market included on both sides, the median gap is £4,300/MW/year, in either direction. It goes from -11,700 to 18,600. The rest comes from different conventions:
 
-**What does not hold**
+  | Difference | Here | BESScope, as its figures suggest | Example |
+  |---|---|---|---|
+  | Market price | Day-ahead for the hourly part | Average of all exchange trades | Lea Marston 1 to 3 |
+  | Days without any activity | Count as zero | Left out of the average | Monk Fryston, Hawthorn Pit |
+  | Capacity contract covering several batteries | Shared by power | Shared equally, or given to one battery | Lea Marston 4, Thurrock 1 |
+  | Deviations of aggregated units (2__) | Counted | Not counted | Hawthorn Pit |
 
-- The total moves a lot between periods. Real / simulated in project mode: 84% from August to November (26 days), 110% in early December (13 days), 102% on the sealed days (34 days).
-- Day by day, the project mode is not better than the standard model. On 3 and 4 December, reserve prices jumped and the model missed most of that revenue.
-- The project mode does not tell which battery will do best (correlation of 0.32 between batteries).
-- The existing mode needs history, and notices a change of strategy late.
+  With their conventions applied, 17 of the 22 published figures fall between the two ways of pricing the market (as done here, or everything at the short-term price), and the other five are at most £1,100 outside. That range is £2,000 to £19,000 wide, so this explains the gaps without proving every pound.
+- Capacity market: for five batteries, the amount matches BESScope to within 0.1% once the contract is shared the same way. The price indexation matches the table published by EMR Settlement.
+- Whole fleet, April to October 2026, against the monthly figures published by Modo: market within £0.5k to £9k/MW/year, balancing within £0.2k to £3.4k. Deviations are £3k to £6k lower here. Fleet power (7.55 GW) was inferred from their reserve revenue.
 
-## By group of days
+**What it does not count**
 
-| Group | Days | Real | Standard | Project | Existing | Used to tune |
-|---|---|---|---|---|---|---|
-| Tuning, April to November | 54 | 40,000 | 47,800 | 42,700 | 38,500 (45 days) | project, existing |
-| August to November | 26 | 45,200 | 61,800 | 53,900 | 46,700 | existing |
-| 1 to 14 December | 13 | 49,900 | 57,200 | 45,500 | 55,500 | existing |
-| Sealed, April to November | 34 | 48,800 | 51,700 | 47,800 | 47,600 (27 days) | none |
+- Network charges and private contracts (tolling, floors): not public.
+- The capacity market is left out for 52 batteries, mostly aggregated units whose site is not public. For the others, contracts are matched by postcode, by hand. This is the contracted amount: penalties, or payments suspended because a site is late, are not public in this form.
+- The actual trades. The schedule is valued at public prices, not at the price each operator obtained.
+- Frequency response energy is not published by battery. It is estimated from the deviation itself, within the MW sold.
+- Recent days: the meter is published after about 8 days, and Elexon can adjust its figures for a few weeks. The page says when a figure is provisional.
+- Declared power is sometimes wrong at Elexon: 25 batteries out of 164 exceed it by more than 10%, or never come within 12% of it. Their fifth highest day is used instead. Lea Marston 4 is declared at 100 MW and never goes above 50.
+- Aggregated portfolios without a meter of their own are left out.
 
-Existing covers fewer days in two groups because it needs at least 8 earlier days; real revenue on those days was 39,000 and 51,700.
+## Simulated revenue of a project
 
-## How the British modes work
+Capacity market excluded. Energy = 0.746 x the best possible trading at day-ahead prices + £25.61 per day and per MWh of usable storage. Reserves = what the other batteries of the same type (about 1 h or about 2 h) won that day.
 
-- **Reserves, project**: limited to the share won over the previous 7 days by batteries of the same type. Batteries of about 1 h put about 45% of their power in Dynamic Containment, those of about 2 h only 5%.
-- **Energy, project**: simulated trading times 0.75, plus a balancing premium proportional to usable energy and to how much prices move that day. These two numbers were tuned on the revenue of the 54 tuning days.
-- **Reserves, existing**: average power this battery won over the previous 7 days, quick and slow reserves included, at the prices of the day. Offers grow slightly when prices rise.
-- **Energy, existing**: same shape for all batteries, scaled to each battery's past revenue. In the tests, only days at least a week old are used.
+The two numbers come from April to December 2026. The previous winter was downloaded and opened only once the shape of the model was frozen. One change came after: the frozen version relearned its two numbers every day from recent results, which the software cannot do quickly, so they are now fixed. On the last 92 days of the winter, the relearning version gave 113%: too cautious, where the fixed one is too optimistic. The power correction was also made after the test. It raised real revenue and the project model by 3 to 4%, but did not change the 85%.
 
-The code is in [voltalon/britannique.py](../voltalon/britannique.py); the script below uses the same functions.
-
-## The saturation setting of the standard model
-
-The setting "Reserves won (saturation)", on the Data page, limits the reserves the battery obtains. It is 100% by default. In France, a cap based on RTE purchases also applies (see below). On the 54 tuning days:
-
-| Reserves won | About 1 h | About 2 h |
+| £/MW/year | April to December 2026 (tuning) | 15 November 2025 to 31 March 2026 (test) |
 |---|---|---|
-| 100% | 41,400 | 50,900 |
-| 30% | 20,200 | 31,500 |
-| 10% | 13,200 | 25,100 |
-| Real | 34,400 | 42,800 |
+| Batteries, days | 101, 258 | 89, 137 |
+| Real | 65,400 | 39,000 |
+| Simulated | 61,600 | 45,900 |
+| Real / simulated (95% interval) | 106% (103 to 110%) | **85% (79 to 89%)** |
+| Mean error, fleet, one day | 18% | 24% |
+| Error, one battery over the period | 28% | 51% |
+| Mean error, one battery, one day | 46% | 64% |
+| Eight batteries out of ten, real / simulated | 73 to 149% | 34 to 122% |
+
+- On the unseen winter the model was too optimistic by about 15%. It follows good and bad days well (correlation of 0.92), but not which battery does best (0.35).
+- **No model tested gives the revenue of one battery on one day.** With the battery's own past results and its known auction results, the mean error on those 92 winter days was still 52% (before the power correction). This is why existing batteries are measured, not simulated.
+
+## The standard model
+
+This is the model used for every other country, here without any cap on reserves:
+
+| £/MW/year | Real | Standard |
+|---|---|---|
+| April to December 2026, 229 days | 64,000 | 54,900 |
+| of which reserves | 15,100 | 40,900 |
+| of which energy and balancing | 49,000 | 14,000 |
+| Winter, 57 days | 42,200 | 30,000 |
+
+It sells almost three times too much reserve and earns far too little on energy; the two errors partly cancel out. In France, a cap based on RTE purchases limits the first one (see below).
+
+## Correction
+
+Until 23 December 2026, this page said that real batteries earned 96% of the revenue simulated for a project, and 85% for the standard model. Real revenue was then rebuilt differently: everything at the short-term price, and frequency response energy counted as a loss. That gave about £48,000/MW/year, too low compared with industry indices. Those figures are withdrawn.
 
 ## France
 
@@ -129,24 +137,20 @@ The total was not used for tuning. Real batteries deliver more aFRR energy than 
 
 ## Method
 
-- Real revenue = declared schedule at the market index price + balancing payments + deviation from the schedule at the imbalance price + reserves won in the NESO auctions. It is a reconstruction, not the operators' accounts. Pricing all deviations at the market price instead gives 85% for the standard model on the tuning days, against 84%.
-- FCR stands for Dynamic Moderation (30 minutes of energy), aFRR for Dynamic Containment (15 minutes, without activation), and the French grid tariff is removed.
-- Each battery is simulated with the usable energy measured on its meter, since storage durations are not published in this data.
-- Efficiency measured from the meters, auxiliaries included: 85.5%.
-- Correction: the first published version missed one hour of metering on 7 days out of 54, which raised real revenue by 0.7%. The ratio of 84% did not change.
-
-## Limits
-
-- Great Britain is not France: no aFRR, but a very active balancing mechanism. The British settings must not be used elsewhere.
-- No January to March, and only 13 winter days.
-- Only batteries with a complete meter that ran at least 9 days in 10 are kept: 100 out of 163. This probably flatters the real figures.
-- The market index is mostly short-term trades. The actual contract prices are not public.
+- Averages are weighted by power. Errors are relative to average real revenue. Intervals come from redrawing whole weeks.
+- Only batteries with a complete meter that ran at least 9 days in 10 are kept: 101 out of 164. This probably flatters the real figures.
+- Usable storage is measured on the meter, since durations are not published in this data.
 - When Elexon publishes a balancing payment without its volume, the deviation for that half-hour is ignored.
+- In the standard model, FCR stands for Dynamic Moderation (30 minutes of energy), aFRR for Dynamic Containment (15 minutes, without activation), and the French grid tariff is removed.
+- Great Britain is not France: no aFRR, but a very active balancing mechanism. The British settings must not be used elsewhere.
 
 ## Run it again
 
     python validation/grande_bretagne.py
+    python validation/capacite.py
 
-About 40 minutes the first time. For France, `python validation/france.py` takes about a minute and writes [resultats_france.json](resultats_france.json); its data only goes back two months, so results change with the date. It writes [resultats.json](resultats.json) and the settings shipped with the software. No market data is shipped with the project.
+About two hours of downloads the first time, then about a minute. The first script writes [resultats.json](resultats.json) and [britannique.json](../voltalon/britannique.json), shipped with the software: settings, battery list, corrected powers and monthly measured revenue. The second, to run again each March and each 1 October, writes [capacite.json](../voltalon/capacite.json): capacity market contracts. The code is in [mesure.py](../voltalon/mesure.py) and [britannique.py](../voltalon/britannique.py).
 
-Contains BMRS data © Elexon Limited copyright and database right 2026 ([licence](https://www.elexon.co.uk/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/)). Supported by National Energy SO Open Data ([licence](https://www.neso.energy/data-portal/neso-open-licence)).
+For France, `python validation/france.py` takes about a minute and writes [resultats_france.json](resultats_france.json); its data only goes back two months, so results change with the date.
+
+Contains BMRS data © Elexon Limited copyright and database right 2026 ([licence](https://www.elexon.co.uk/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/)). Supported by National Energy SO Open Data ([licence](https://www.neso.energy/data-portal/neso-open-licence)). Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (LCCC, ONS). Monthly weighting factors of the capacity market: EMR Settlement Limited.

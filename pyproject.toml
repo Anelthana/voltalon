@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voltalon"
+description = "Repère de performance et valorisation de batteries réseau / Benchmark and valuation of grid batteries"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE*"]
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = [
+  "fastapi>=0.110",
+  "numpy>=1.26",
+  "requests>=2.31",
+  "scipy>=1.11",
+  "tzdata",
+  "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx",
+  "mypy",
+  "pip-audit",
+  "pytest>=7",
+  "pytest-cov",
+  "ruff",
+  "scipy-stubs",
+  "types-requests",
+]
+
+[project.scripts]
+voltalon = "voltalon.__main__:principal"
+
+[project.urls]
+Homepage = "https://anelthana.github.io/voltalon/"
+Repository = "https://github.com/Anelthana/voltalon"
+
+[tool.setuptools]
+packages = ["voltalon"]
+
+[tool.setuptools.dynamic]
+version = { attr = "voltalon.__version__" }
+
+[tool.setuptools.package-data]
+voltalon = ["*.json", "static/**/*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RET", "PTH", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"] # ponctuation française et symboles
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Body", "voltalon.modeles.Hypotheses"]
+
+[tool.mypy]
+files = ["voltalon", "validation"]
+strict = true
+warn_return_any = false # presque toutes les opérations de numpy rendent Any
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["voltalon"]
+
+[tool.coverage.report]
+fail_under = 85
+skip_covered = true

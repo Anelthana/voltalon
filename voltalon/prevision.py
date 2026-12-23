@@ -2,68 +2,118 @@
 
 Pour le jour J, seules les données jusqu'à J-1 servent, déjà publiées à la clôture des offres.
 """
+
 from __future__ import annotations
+
 import datetime as dt
+
 import numpy as np
 
-FENETRE, RIDGE = 56, 3.0
+from .typage import JourObserve, Resultat, Vecteur
+
+FENETRE, RIDGE = 56, 3.0  # jours d'apprentissage, pénalité
+JOURS_MIN, REENTRAINEMENT = 14, 7
+NB_TRAITS = 10
+UN_JOUR, UNE_SEMAINE = dt.timedelta(days=1), dt.timedelta(days=7)
+
+Previsions = dict[dt.date, Vecteur]
 
 
-def _96(x):
-    return x if len(x) == 96 else x[np.minimum((np.arange(96) * len(x) / 96).astype(int), len(x) - 1)]
+def sur_96(valeurs: Vecteur) -> Vecteur:
+    """Ramène une journée de changement d'heure (92 ou 100 quarts d'heure) à 96."""
+    if len(valeurs) == 96:
+        return valeurs
+    return valeurs[np.minimum((np.arange(96) * len(valeurs) / 96).astype(int), len(valeurs) - 1)]
 
 
-def _traits(P, dates, i):
+def _traits(prix: Vecteur, dates: list[dt.date], i: int) -> Vecteur:
     """[96, 10] : prix retardés, résumé de la veille, calendrier."""
-    v = P[i - 1]
-    un = np.ones(96)
-    j = dates[i].weekday()
-    return np.c_[v, P[i - 2], P[i - 7], v.mean() * un, v.max() * un, v.min() * un, v[-4:].mean() * un,
-                 (j >= 5) * un, (j == 0) * un, un]
+    veille, uns, jour = prix[i - 1], np.ones(96), dates[i].weekday()
+    return np.c_[
+        veille,
+        prix[i - 2],
+        prix[i - 7],
+        veille.mean() * uns,
+        veille.max() * uns,
+        veille.min() * uns,
+        veille[-4:].mean() * uns,
+        (jour >= 5) * uns,
+        (jour == 0) * uns,
+        uns,
+    ]
 
 
-def marcher(jours):
+def _apprendre(traits: Vecteur, prix: Vecteur) -> tuple[Vecteur, Vecteur, Vecteur]:
+    """Une régression par heure : coefficients, moyennes et écarts-types des traits. traits : [jour, 96, 10]."""
+    nb_jours = len(traits)
+    x = traits.reshape(nb_jours, 24, 4, NB_TRAITS).transpose(1, 0, 2, 3).reshape(24, -1, NB_TRAITS)
+    y = prix.reshape(nb_jours, 24, 4).transpose(1, 0, 2).reshape(24, -1)
+    moyenne, ecart_type = x.mean(1, keepdims=True), x.std(1, keepdims=True) + 1e-6
+    moyenne[..., -1], ecart_type[..., -1] = 0, 1  # la constante reste telle quelle
+    centre = (x - moyenne) / ecart_type
+    transpose = centre.transpose(0, 2, 1)
+    penalite = RIDGE * np.eye(NB_TRAITS)
+    penalite[-1, -1] = 1e-9
+    return np.linalg.solve(transpose @ centre + penalite, transpose @ y[..., None]), moyenne, ecart_type
+
+
+def marcher(jours: dict[dt.date, JourObserve]) -> Previsions:
     """Prévision hors échantillon de chaque jour dont l'historique est continu, et du lendemain du dernier."""
     if len(jours) < 24:
         return {}
-    ds = sorted(jours)
-    ds.append(ds[-1] + dt.timedelta(days=1))
-    P = np.array([_96(jours[d]["da"]) if d in jours else np.full(96, np.nan) for d in ds])
-    ok = [i >= 7 and (ds[i] - ds[i - 7]).days == 7 for i in range(len(ds))]
-    X = np.array([_traits(P, ds, i) if ok[i] else np.zeros((96, 10)) for i in range(len(ds))])
-    out, W, dernier = {}, None, -99
-    for i in range(len(ds)):
-        if not ok[i]:
+    dates = sorted(jours)
+    dates.append(dates[-1] + UN_JOUR)
+    prix = np.array([sur_96(jours[d]["da"]) if d in jours else np.full(96, np.nan) for d in dates])
+    continu = [i >= 7 and dates[i] - dates[i - 7] == UNE_SEMAINE for i in range(len(dates))]
+    traits = np.array([_traits(prix, dates, i) if ok else np.zeros((96, NB_TRAITS)) for i, ok in enumerate(continu)])
+    previsions: Previsions = {}
+    modele, dernier = None, 0
+    for i, ok in enumerate(continu):
+        if not ok:
             continue
-        if i - dernier >= 7 or W is None:
-            tr = [k for k in range(max(7, i - FENETRE), i) if ok[k]]
-            if len(tr) < 14:
+        if modele is None or i - dernier >= REENTRAINEMENT:
+            passe = [k for k in range(max(7, i - FENETRE), i) if continu[k]]
+            if len(passe) < JOURS_MIN:
                 continue
-            A = X[tr].reshape(len(tr), 24, 4, 10).transpose(1, 0, 2, 3).reshape(24, -1, 10)
-            y = P[tr].reshape(len(tr), 24, 4).transpose(1, 0, 2).reshape(24, -1)
-            mu, sd = A.mean(1, keepdims=True), A.std(1, keepdims=True) + 1e-6
-            mu[..., -1], sd[..., -1] = 0, 1
-            Z = (A - mu) / sd
-            reg = RIDGE * np.eye(10); reg[-1, -1] = 1e-9
-            W = (np.linalg.solve(Z.transpose(0, 2, 1) @ Z + reg, Z.transpose(0, 2, 1) @ y[..., None]), mu, sd)
-            dernier = i
-        w, mu, sd = W
-        out[ds[i]] = ((X[i].reshape(24, 4, 10) - mu) / sd @ w).reshape(96)
-    return out
+            modele, dernier = _apprendre(traits[passe], prix[passe]), i
+        coefficients, moyenne, ecart_type = modele
+        centre = (traits[i].reshape(24, 4, NB_TRAITS) - moyenne) / ecart_type
+        previsions[dates[i]] = (centre @ coefficients).reshape(96)
+    return previsions
 
 
-def qualite(jours, prev, n=90):
-    """Erreurs sur les n derniers jours, face à la persistance (veille) et à la semaine passée."""
-    ds = [d for d in sorted(prev) if d in jours and d - dt.timedelta(days=1) in jours
-          and d - dt.timedelta(days=7) in jours][-n:]
-    if not ds:
+def _erreurs(prevus: Vecteur, reels: Vecteur) -> dict[str, float]:
+    """Erreur absolue moyenne, erreur quadratique et corrélation de rang moyenne."""
+    ecarts = prevus - reels
+    rangs = [
+        np.corrcoef(p.argsort().argsort(), r.argsort().argsort())[0, 1] for p, r in zip(prevus, reels, strict=True)
+    ]
+    return {
+        "mae": float(abs(ecarts).mean()),
+        "rmse": float((ecarts**2).mean() ** 0.5),
+        "rang": float(np.mean(rangs)),
+    }
+
+
+def qualite(jours: dict[dt.date, JourObserve], previsions: Previsions, nb_jours: int = 90) -> Resultat | None:
+    """Erreurs sur les derniers jours, face à la persistance (veille) et à la semaine passée."""
+    comparables = [d for d in sorted(previsions) if d in jours and d - UN_JOUR in jours and d - UNE_SEMAINE in jours]
+    dates = comparables[-nb_jours:]
+    if not dates:
         return None
-    R = np.array([_96(jours[d]["da"]) for d in ds])
-    ecart = lambda k: np.array([_96(jours[d - dt.timedelta(days=k)]["da"]) for d in ds])
-    F = np.array([prev[d] for d in ds])
-    def m(Q):
-        e = Q - R
-        rang = np.mean([np.corrcoef(a.argsort().argsort(), b.argsort().argsort())[0, 1] for a, b in zip(Q, R)])
-        return dict(mae=float(abs(e).mean()), rmse=float((e ** 2).mean() ** .5), rang=float(rang))
-    return dict(jours=len(ds), debut=str(ds[0]), fin=str(ds[-1]), modele=m(F), veille=m(ecart(1)), semaine=m(ecart(7)),
-                quotidien=[dict(date=str(d), mae=float(abs(f - r).mean())) for d, f, r in zip(ds, F, R)])
+
+    def prix(retard: dt.timedelta) -> Vecteur:
+        return np.array([sur_96(jours[d - retard]["da"]) for d in dates])
+
+    reels, prevus = prix(dt.timedelta(0)), np.array([previsions[d] for d in dates])
+    return {
+        "jours": len(dates),
+        "debut": str(dates[0]),
+        "fin": str(dates[-1]),
+        "modele": _erreurs(prevus, reels),
+        "veille": _erreurs(prix(UN_JOUR), reels),
+        "semaine": _erreurs(prix(UNE_SEMAINE), reels),
+        "quotidien": [
+            {"date": str(d), "mae": float(abs(p - r).mean())} for d, p, r in zip(dates, prevus, reels, strict=True)
+        ],
+    }
