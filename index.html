@@ -70,7 +70,7 @@ footer{background:var(--o)}
 <label>Je vide à <output id="ov" for="vente"></output><input id="vente" type="range" min="0" max="22" step="0.5" value="14"></label>
 </div>
 <div class="score" role="status"><strong id="gain"></strong><p id="mot"></p></div>
-<p class="fin">Prix inventés pour le jeu. Batterie de 1 MW qui se remplit en 2 h et se vide en 2 h, vide au départ. Elle perd 15 % de l’énergie en route.</p>
+<p class="fin">Prix inventés pour le jeu. Batterie de 1 MW qui se remplit en 2 h et se vide en 2 h, vide au départ. Elle perd 23 % de l’énergie en route, comme les vraies batteries françaises.</p>
 </div></section>
 
 <section><div>
@@ -82,15 +82,15 @@ footer{background:var(--o)}
 </div></div></section>
 
 <section class="sombre"><div>
-<div class="gros">84<i>%</i></div>
+<div class="gros">96<i>%</i></div>
 <h2>Le test sur 100 vraies batteries</h2>
-<p>En moyenne, des batteries britanniques ont gagné 84 % de ce que mon premier modèle prévoyait, sur 54 jours de 2026. Pas mal, mais il y avait un piège.</p>
+<p>En moyenne, des batteries britanniques ont gagné 96 % de ce que prévoit le modèle, sur 73 jours de 2026 qui n’ont pas servi à le régler. Mais il a fallu s’y reprendre à deux fois.</p>
 </div></section>
 
 <section><div>
-<h2>Le total était proche. Le détail, non.</h2>
-<p>Une batterie gagne aussi de l’argent en restant prête à aider le réseau : ce sont les « réserves ». Mon premier modèle en comptait beaucoup trop, et pas assez d’achat-revente. Les deux erreurs se compensaient en partie.</p>
-<p>Je l’ai corrigé, puis testé sur 73 autres jours, qui n’avaient pas servi à le régler. Le réel vaut maintenant 96 % du simulé, et le détail est bien plus juste. Il reste des erreurs : un jour précis ou une batterie précise restent durs à prévoir.</p>
+<h2>Mon premier modèle se trompait.</h2>
+<p>Une batterie gagne aussi de l’argent en restant prête à aider le réseau : ce sont les « réserves ». Mon premier modèle en comptait beaucoup trop, et pas assez d’achat-revente. Les deux erreurs se compensaient en partie : le total semblait correct (85 %), le détail était faux.</p>
+<p>Une fois corrigé, le détail est bien plus juste. Il reste des erreurs : un jour précis ou une batterie précise restent durs à prévoir.</p>
 <div class="barres" id="barres"></div>
 <p class="fin">En livres par MW et par an. Revenu réel reconstitué à partir de données publiques.</p>
 </div></section>
@@ -104,7 +104,7 @@ footer{background:var(--o)}
 
 <script>{
 const $=i=>document.getElementById(i);
-const P=[[0,45],[2,30],[5,32],[8,100],[10,75],[12,36],[15,38],[19,120],[21,92],[24,50]],DUREE=2,REND=.85;
+const P=[[0,45],[2,30],[5,32],[8,100],[10,75],[12,36],[15,38],[19,120],[21,92],[24,50]],DUREE=2,REND=.77;
 const prix=h=>{for(let i=1;i<P.length;i++)if(h<=P[i][0]){const[a,x]=P[i-1],[b,y]=P[i];return x+(y-x)*(h-a)/(b-a)}};
 const moyenne=h=>{let s=0;for(let i=0;i<8;i++)s+=prix(h+(i+.5)*DUREE/8);return s/8};
 const gain=(c,v)=>DUREE*(REND*moyenne(v)-moyenne(c));
@@ -128,7 +128,7 @@ function joue(){
   $("gain").textContent=vide?"0 €":`${g<0?"−":""}${Math.abs(Math.round(g))} €`;
   $("mot").textContent=vide?"La batterie n’est pas encore remplie. Choisis une heure plus tard pour la vider."
     :g<0?"Tu perds de l’argent : l’écart entre tes deux prix est trop faible, ou à l’envers."
-    :r>.995?`Parfait, c’est le maximum possible aujourd’hui : ${Math.round(max)} €.`
+    :Math.round(g)>=Math.round(max)?`Parfait, c’est le maximum possible aujourd’hui : ${Math.round(max)} €.`
     :r>.85?`Très bien joué ! Le maximum est de ${Math.round(max)} €.`
     :r>.4?`Pas mal. On peut encore faire mieux : le maximum est de ${Math.round(max)} €.`
     :`Tu peux faire bien mieux : le maximum est de ${Math.round(max)} €.`;
