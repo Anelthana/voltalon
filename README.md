@@ -1,5 +1,7 @@
 # Voltalon
 
+![Voltalon: what can a grid battery really earn?](docs/banniere.png)
+
 English | [Français](README.fr.md)
 
 Free, open-source software to estimate what a grid-connected battery (BESS) can earn, compare that with real-world figures and calculate its profitability. It runs on your computer, with no account; your data stays there.
@@ -7,6 +9,8 @@ Free, open-source software to estimate what a grid-connected battery (BESS) can 
 The app is available in English and French. It picks the language of your browser, and a button at the top right switches between the two.
 
 > A study tool, with no warranty. Results are simulations, not investment advice. Compared with 100 real British batteries, the standard model heavily overestimates reserves; a corrected model exists for Great Britain only: see [Validation](validation/README.md). No French revenue is public. Independent project, not affiliated with any of the companies and organisations mentioned.
+
+![Market benchmark page: monthly revenue of a typical battery](docs/application.png)
 
 ## Getting started
 
@@ -43,7 +47,7 @@ No prices are shipped with the software: each user loads them directly from the 
 - **French battery fleet: actual.** RTE éCO2mix through ODRÉ, Licence Ouverte 2.0. The feed only keeps about two months; the local history grows with each launch.
 - **French reserve volumes and fleet power: actual.** RTE, Services portal; national registry of storage installations through ODRÉ, Licence Ouverte 2.0.
 - **Great Britain: actual.** Elexon market prices and NESO reserve auctions, loaded when the page is opened.
-- **Modelled**, from adjustable assumptions: intraday, reserves outside France, and French aFRR capacity before 2026. An import (Data page) replaces them and takes priority over any automatic loading.
+- **Modelled**, from adjustable assumptions: intraday and French aFRR capacity before 2026. An import (Data page) replaces them and takes priority over any automatic loading.
 - **Solar: modelled** (solar geometry and random cloud cover).
 
 Prices update at every launch (`VOLTALON_HORS_LIGNE=1` turns this off). The RTE interface used is public but undocumented: if it changes, the app carries on with the prices already loaded.
@@ -56,15 +60,15 @@ The app shows how much of the revenue depends on modelled prices.
 - Central: the day before, day-ahead and reserves are chosen on forecasts that only use the past (reserves: average per block over the last 7 days). On the day, actual aFRR activations and intraday readjustment in 4-hour steps, without knowing what comes next. Settled at actual prices.
 - Ceiling: prices known in advance, unreachable in practice.
 - Cautious: the previous day's prices, no intraday.
-- Back to half charge every evening. The battery has no effect on prices.
-- aFRR energy is shared in proportion to offers and settled at the average price, only when that price beats day-ahead: rather favourable.
+- Back to half charge every evening: for 2 h of storage this costs at most 2% of revenue. The battery has no effect on prices.
+- aFRR energy is shared in proportion to offers and settled at the average price, only when that price beats day-ahead. The simulation delivers less of it than real batteries: this is cautious.
 - The valuation follows a reserve saturation scenario (3, 6 or 12 years, floors of 20, 25 and 40%). Dispatch is re-optimised at each price level. These speeds are assumptions, not forecasts.
 - Revenue is gross: the aggregator's fee (15% by default) is only deducted in the valuation.
 - Default investment: €620k/MW for 2 h, an order of magnitude published by Solmeria for France.
-- Reserve offers: rejected if the market pays less than 50% of the expected price (adjustable). Rejected power is re-planned on energy.
-- Reserves in France: per MW, a battery cannot sell more than what RTE buys divided by the power of all batteries (national registry). This is an average maximum, not a forecast. The setting "Reserve cap, France" can remove it, or reduce aFRR to what transmission-connected batteries appear to deliver (24% of their power up, 17% down, late 2026): see [Validation](validation/README.md#france).
-- Reserves elsewhere: nothing limits them, so they are probably heavily overestimated. Lower "Reserves won (saturation)" before trusting a result.
-- Default round-trip efficiency: 85%, measured on British batteries.
+- Reserve offers: rejected if the market pays less than 25% of the expected price (adjustable). This value roughly reproduces the aFRR delivered by real batteries. Rejected power is re-planned on energy.
+- Reserves in France: per MW, a battery cannot sell more than what RTE buys divided by the power of all batteries (national registry). This is an average maximum, not a forecast. The setting "Reserve cap" can remove it, or reduce aFRR to what transmission-connected batteries appear to deliver (24% of their power up, 17% down, late 2026): see [Validation](validation/README.md#france).
+- Reserves outside France and Great Britain: excluded until their prices are imported, because no actual price is loaded.
+- Default round-trip efficiency: 77%, auxiliaries included, measured on French batteries. The Great Britain mode keeps 85%, measured on British batteries.
 - Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement. Our own British comparison gives 84 to 85% for the standard model.
 - No actual revenue of a French battery is public. The Real batteries page validates behaviour (charging and discharging times and prices), not revenue.
 - Intraday: no free French source that can be reused automatically was found. Nord Pool and EPEX sell the history; JAO's terms forbid collection by robots. The effect is small: removing or doubling the modelled gap between intraday and day-ahead changes revenue by about 2% (76 days from January to October 2026).
@@ -79,7 +83,7 @@ On 100 real British batteries and 73 days never used for tuning (in £/MW/year):
 | Reserves | 17,000 | 42,500 | 15,600 |
 | Energy and balancing | 30,700 | 13,800 | 33,900 |
 
-- The standard model, used for the other countries, overestimates reserves and underestimates energy: its total is only close because these errors partly cancel out.
+- The standard model, without a reserve cap, overestimates reserves and underestimates energy: its total is only close because these errors partly cancel out.
 - The Great Britain mode fixes the split, but the gap changes with the period, and it is not better day by day.
 - For an existing battery, a second mode uses its past results: 19% error per battery, on 27 days kept for that single test.
 

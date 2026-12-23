@@ -15,7 +15,8 @@ from pathlib import Path
 import numpy as np
 import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from voltalon import marche
+from voltalon import etudes, marche
+from voltalon.modeles import Actif, Hypotheses
 
 RETARDS = (-1, 0, 1, 2)      # -1 est un témoin : une batterie ne réagit pas à une activation future
 
@@ -66,6 +67,38 @@ def part(*a, **k):
     return np.array([sum(r[RETARDS.index(l)] for l in (0, 1)) for r in reponse(*a, **k)])
 
 
+def rendement_registre():
+    """Énergie injectée / soutirée sur un an, pour les rares sites du registre qui publient les deux."""
+    r = requests.get(marche.API_REGISTRE, params=dict(select="energieannuelleglissanteinjectee as i,energieannuelleglissantesoutiree as s",
+                     where="codetechnologie='BATTE' and energieannuelleglissantesoutiree > 0 and energieannuelleglissanteinjectee > 0 and datemiseenservice_date < date'2025-07-01'"), timeout=90)
+    r.raise_for_status()
+    i, s = (np.array([float(x[k]) for x in r.json()]) for k in "is")
+    return dict(sites=len(i), pondere=round(float(i.sum() / s.sum()), 3), median=round(float(np.median(i / s)), 3))
+
+
+def energie(D, net, up, dn, prix, mw, mwh, tirage):
+    """Valeur de l'énergie, k€/MW/an. Réel reconstitué : aFRR livrée au prix de RTE, tout le reste au prix day-ahead."""
+    h = Hypotheses().model_dump()
+    J = marche.preparer("FR", D, h)
+    ok = [D.index(j["date"]) for j in J]
+    net, up, dn, prix = (x[ok] for x in (net, up, dn, prix))
+    pu, pn = (np.array([marche._charger("FR")[0][D[i]][k] for i in ok]) for k in ("act_up", "act_dn"))
+    lisse = lambda x: np.c_[x[:, :1], (x[:, 1:] + x[:, :-1]) / 2]
+    def reel(i):
+        a, b = part(net[i], up[i], dn[i], prix[i])
+        v = lambda x: float(x.sum() / 4 / len(i) * 365 / mw / 1e3)
+        return v((net[i] - a * lisse(up[i]) + b * lisse(dn[i])) * prix[i]), v(a * up[i] * pu[i] - b * dn[i] * pn[i])
+    n = len(ok)
+    i = [t[t < n] for t in tirage]
+    B = np.array([reel(t) for t in i])
+    o = etudes.executer([(Actif(energie_mwh=10 * mwh / mw).model_dump(), h, J, "central", None)])[0][0].sum(2) * 36.5 / 1e3
+    s, r1 = o[:, 0] + o[:, 1], lambda x: [round(float(v), 1) for v in x]
+    q = lambda x: r1(np.quantile(x, [.025, .975]))
+    return dict(unite="k€/MW/an", reel=dict(zip(("marche", "afrr"), r1(reel(np.arange(n))))), reel_somme_95=q(B.sum(1)),
+                simule=dict(marche=round(float(s.mean()), 1), afrr=round(float(o[:, 4].mean()), 1)),
+                ecart_somme_95=q(B.sum(1) - [(s + o[:, 4])[t].mean() for t in i]))
+
+
 def main():
     marche.synchroniser("FR"); marche.synchroniser_reserves(); marche.synchroniser_parc(); marche.synchroniser_registre()
     D, net, up, dn, prix = donnees()
@@ -97,7 +130,9 @@ def main():
                activations_d_un_autre_jour=ic([part(net, up[i], dn[i], prix) for i in (rng.permutation(n) for _ in range(500))]), part_connue=temoin,
                achats_mw={k: round(float(np.mean(v))) for k, v in vol.items()}, parc_mw=round(parc),
                visible_mw=round(mw), visible_mwh=round(mwh), cycles_par_jour=round(float(decharge * 24 / mwh), 3), plafond_par_mw=r3(plafond), afrr_par_mw_visible=r3(par_mw),
-               part_du_plafond=r3(par_mw / plafond), regions=regions)
+               part_du_plafond=r3(par_mw / plafond), regions=regions,
+               rendement_mesure=round(float(sum(jours[d]["bat_d"].sum() for d in D) / sum(jours[d]["bat_c"].sum() for d in D)), 3), rendement_registre=rendement_registre(),
+               energie=energie(D, net, up, dn, prix, mw, mwh, tirage))
     (Path(__file__).parent / "resultats_france.json").write_text(json.dumps(res, ensure_ascii=False, indent=1) + "\n", "utf-8")
     print(json.dumps(res, ensure_ascii=False, indent=1))
 

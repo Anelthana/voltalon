@@ -207,5 +207,30 @@
    "distribution_mw": 56.5,
    "eco2mix_max_mw": 22.0
   }
+ },
+ "rendement_mesure": 0.769,
+ "rendement_registre": {
+  "sites": 15,
+  "pondere": 0.74,
+  "median": 0.758
+ },
+ "energie": {
+  "unite": "k€/MW/an",
+  "reel": {
+   "marche": -15.8,
+   "afrr": 77.5
+  },
+  "reel_somme_95": [
+   28.0,
+   122.6
+  ],
+  "simule": {
+   "marche": 19.0,
+   "afrr": 45.0
+  },
+  "ecart_somme_95": [
+   -13.8,
+   17.6
+  ]
  }
 }

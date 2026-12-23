@@ -311,8 +311,11 @@ def _utile(tau, prix, da, sens):
     return np.where(sens * (prix - da) >= 0, tau, 0.0)
 
 
-def _plafonds(j, blocs):
-    """Part moyenne de sa puissance qu'une batterie du parc peut vendre dans chaque réserve, par bloc : RTE n'achète pas plus."""
+def _plafonds(j, blocs, zone):
+    """Part de sa puissance qu'une batterie peut vendre dans chaque réserve, par bloc. En France, RTE n'achète pas plus en moyenne.
+    Ailleurs, une réserve sans prix réel importé ne rapporte rien."""
+    if zone != "FR":
+        return {k: np.full(max(blocs) + 1, float(k in j)) for k in VOLUMES}
     if "parc" not in j:
         return None
     n = np.bincount(blocs)
@@ -353,7 +356,7 @@ def preparer(zone, dates, h, pv_mwc=0.0):
         hier = dict(_plan(jours, d, {**mod, "da": da}, blocs, _vers(v["da"], T)),
                     **{k: _vers(v[k], T) for k in ("fcr", "up", "dn") if k in v})
         ecart, vue = reel["id"] - da, h["clairvoyance_id"]
-        out.append(dict(date=d, ts=j["ts"], blocs=[int(b) for b in blocs], graine=graine, pv=pv, reel=reel, prevu=plan, veille=hier, plafonds=_plafonds(j, blocs),
+        out.append(dict(date=d, ts=j["ts"], blocs=[int(b) for b in blocs], graine=graine, pv=pv, reel=reel, prevu=plan, veille=hier, plafonds=_plafonds(j, blocs, zone),
                         id_vu=da + vue * ecart + (1 - vue) * ecart.std() * rng.normal(0, 1, T),
                         modeles=[k for k in ("id", "fcr", "up", "dn") if k not in j]
                         + [k for k, t in (("act_up", "tau_up"), ("act_dn", "tau_dn")) if k not in j or t not in j]))

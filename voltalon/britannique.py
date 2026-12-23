@@ -101,7 +101,7 @@ def parts(volumes, jours, mw):
 
 def taches(actif, J, P):
     """Une tâche du moteur par jour, avec les parts de réserve de ce jour."""
-    h = dict(Hypotheses().model_dump(), heures_afrr=HEURES_DC)
+    h = dict(Hypotheses().model_dump(), heures_afrr=HEURES_DC, seuil_offre=.5)
     return [(actif, dict(h, part_max_fcr=P[j["date"]][0], part_max_afrr=P[j["date"]][1]), [j], "central", None) for j in J]
 
 

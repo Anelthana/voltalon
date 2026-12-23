@@ -14,7 +14,7 @@ class Actif(BaseModel):
     zone: Zone = "FR"
     puissance_mw: float = Field(10, gt=0, le=2000)
     energie_mwh: float = Field(20, gt=0, le=20000)
-    rendement: float = Field(0.85, gt=0.4, le=1, description="Rendement aller-retour AC")
+    rendement: float = Field(0.77, gt=0.4, le=1, description="Rendement aller-retour AC, auxiliaires compris ; mesuré sur le parc français")
     soc_min: float = Field(0.05, ge=0, lt=1)
     soc_max: float = Field(0.95, gt=0, le=1)
     cycles_max_jour: float = Field(1.5, gt=0, le=6)
@@ -25,7 +25,7 @@ class Actif(BaseModel):
     marches: list[Literal["DA", "ID", "FCR", "aFRR"]] = ["DA", "ID", "FCR", "aFRR"]
     frais_mwh: float = Field(0.5, ge=0, description="Frais de transaction, €/MWh")
     tarif_soutirage: float = Field(4, ge=0, description="Part variable réseau, €/MWh soutiré")
-    cout_usage: float = Field(45, ge=0, description="Gain minimal pour décharger, €/MWh. 45 redonne les cycles des vraies batteries (validation/france.py) ; l'usure seule vaut environ 8")
+    cout_usage: float = Field(15, ge=0, description="Gain minimal pour décharger, €/MWh. 15 redonne les cycles des vraies batteries (validation/france.py) ; l'usure seule vaut environ 8")
 
     @model_validator(mode="after")
     def _bornes(self):
@@ -44,9 +44,9 @@ class Hypotheses(BaseModel):
     part_max_fcr: float = Field(0.3, ge=0, le=1, description="Part de la puissance retenue en FCR")
     part_max_afrr: float = Field(0.5, ge=0, le=1, description="Part de la puissance retenue en aFRR")
     acces_reserves: float = Field(1, ge=0, le=1, description="Part des réserves visées que la batterie obtient ; moins de 1 quand le marché sature")
-    limite_reserves: Literal["aucune", "parc", "mesuree"] = Field("parc", description="France. parc : achats de RTE rapportés à la puissance de toutes les batteries, "
-                                                                  "soit le maximum possible en moyenne ; mesuree : aFRR réduite à ce que semblent livrer les batteries du réseau de transport ; aucune : pas de plafond")
-    seuil_offre: float = Field(0.5, ge=0, le=1, description="Prix demandé pour une réserve, en part du prix attendu ; refusée si le marché paie moins")
+    limite_reserves: Literal["aucune", "parc", "mesuree"] = Field("parc", description="parc : achats de RTE rapportés à la puissance de toutes les batteries, "
+                                                                  "soit le maximum possible en moyenne ; mesuree : aFRR réduite à ce que semblent livrer les batteries du réseau de transport ; aucune : pas de plafond. Hors de France, une réserve sans prix importé est exclue, sauf avec aucune")
+    seuil_offre: float = Field(0.25, ge=0, le=1, description="Prix demandé pour une réserve, en part du prix attendu ; refusée si le marché paie moins. 0,25 redonne l'aFRR livrée par les vraies batteries")
     volatilite_id: float = Field(0.25, ge=0, le=2, description="Écart ID/DA, en part de l'écart-type du jour")
     clairvoyance_id: float = Field(0.5, ge=0, le=1, description="Part de l'écart ID/DA que l'opérateur anticipe")
     liquidite_id: float = Field(0.5, ge=0, le=1, description="Part de la puissance négociable en intraday")

@@ -9,7 +9,7 @@ from .moteur import PROD
 
 N_PROC = max(1, min(6, (os.cpu_count() or 2) - 2))
 _pool, _verrou, _memo = None, threading.Lock(), OrderedDict()
-VERSION_CALCUL = 7   # à augmenter quand le moteur change
+VERSION_CALCUL = 9   # à augmenter quand le moteur change
 LIMITES = ("aucune", "parc", "mesuree")   # réserves obtenues, de la plus optimiste à la plus basse
 MODES = ("plafond", "central", "prudent")
 
@@ -153,7 +153,7 @@ def repere(zone, duree, puissance, h, n_scen=12, n_jours=8):
         lots.append(J)
         taches += [(a, h, J, "central", None), (a, h, J, "plafond", None), (a, h, e, "central", None)]
         taches += [(a, h, e, "central", s) for s in S]
-    E = [j for J in lots for j in J][::5] if lots[-1][-1]["plafonds"] else []     # l'effet des réserves obtenues, un jour sur cinq
+    E = [j for J in lots for j in J][::5] if zone == "FR" and lots[-1][-1]["plafonds"] else []     # l'effet des réserves obtenues, un jour sur cinq
     taches += [(a, dict(h, limite_reserves=l), E, "central", None) for l in LIMITES if E]
     R, k, out = executer(taches), 3 + n_scen, []
     an = lambda o: o.sum() / len(o) * 365 / puissance

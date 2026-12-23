@@ -105,6 +105,17 @@ def test_plafond_des_achats(client, monkeypatch):
     assert [x["niveau"] for x in r] == list(etudes.LIMITES) and r[0]["reserves"] >= r[1]["reserves"] > r[2]["reserves"] > 0
 
 
+def test_reserves_sans_prix_exclues(client):
+    """Hors de France, une réserve ne compte que si ses prix sont importés, sauf demande contraire."""
+    js, _ = marche._charger("FR"); ts = [int(t) for x in js.values() for t in x["ts"]]
+    marche.ecrire("BE", "da", ts, [float(p) for x in js.values() for p in x["da"]], "essai")
+    d = marche.dates("BE")[-1:]; a = Actif(zone="BE").model_dump()
+    rev = lambda **k: moteur.simuler_jour(a, dict(H, **k), marche.preparer("BE", d, H)[0])[1].sum(1)
+    assert abs(rev()[2:5]).sum() < 1e-6 and rev()[0] > 0 and rev(limite_reserves="aucune")[2:4].sum() > 0
+    marche.ecrire("BE", "fcr", ts, [30.0] * len(ts), "Import")
+    assert rev()[2] > 0 and abs(rev()[3:5]).sum() < 1e-6 and etudes.repere("BE", 2, 10.0, H, 2, 2)["niveaux"] == []
+
+
 def test_parc_reel(client, monkeypatch):
     """Un parc qui charge en heures creuses et décharge en pointe est lu, stocké et comparé."""
     d = marche.dates("FR")[-9:]; js, _ = marche._charger("FR")

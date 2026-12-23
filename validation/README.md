@@ -98,22 +98,34 @@ Effect on a 2 h battery, December 2025 to December 2026, one day in five:
 
 | Reserves | €/MW/year |
 |---|---|
-| No cap (first model) | 265,000 |
-| RTE purchases (default) | 236,000 |
-| Measured share | 209,000 |
+| No cap | 273,000 |
+| RTE purchases (default) | 244,000 |
+| Measured share | 216,000 |
 
-**Cycles.** The same 885 MW (1,464 MWh) made 0.76 cycles a day. The model made 1.13, because it traded for very small gains. The minimum gain to discharge is now 45 €/MWh instead of 8, which gives 0.76. This barely changes revenue: 116,000 instead of 117,000 €/MW/year on these days. The value was set on these 52 days. Over 2026, with a value of 50, a 2 h battery makes 0.87 cycles a day, against a median of 0.74 for 69 real sites of about 2 h in the national registry. Batteries of 1 h or less still cycle too much in the model.
+**Efficiency.** The same batteries returned 77% of the energy they took, auxiliaries included. In the national registry, the 15 older sites that publish both figures give 74% (median 76%). The default is now 77% instead of 85%.
 
-**Correction.** The first version of this section, online for a short time on 23 December 2026, compared éCO2mix with the whole fleet. It gave 0.34 cycles a day and 147,000 €/MW/year for the measured share. Both were too low.
+**Cycles.** These 885 MW (1,464 MWh) made 0.76 cycles a day. The first model made 1.13, because it traded for very small gains. With the measured efficiency, asking for at least 15 €/MWh of gain to discharge, instead of 8, gives about 0.8 (0.77 to 0.80 depending on the calculation). This value was set on these 52 days. Over 2026, a 2 h battery then makes 0.95 cycles a day, against a median of 0.74 for 69 real sites of about 2 h in the registry. Batteries of 1 h or less still cycle too much in the model.
 
-**Limits**
+**Reserve offers.** The model used to ask for at least 50% of the expected price and lost almost half of its aFRR offers. It obtained 14% of its power in each direction, against 24% upward and 17% downward for the real batteries. At 25%, it obtains about 20% on average. This value was set on these 52 days.
 
-- The response measures aFRR *energy*, not auctions won. If batteries ask a higher price for their energy than other plants, they are activated less often and their real share of the auctions is higher.
-- FCR reacts to grid frequency, which moves with aFRR. No public frequency data was found to separate them, so part of the response may be FCR.
-- The battery share of FCR is unknown: the measured level keeps the full cap for FCR.
-- The share is measured on two months and applied to the whole year.
-- The visible batteries are large and last 1.7 h on average. Smaller ones may behave differently.
-- The timing of energy trades is still too good. Valued at day-ahead prices, real charging and discharging was worth about 3,000 €/MW/year, against 31,000 in the model. Real batteries can earn more on other markets, so this is not a direct measure of the error.
+**Value of energy.** Real revenue is not published, but energy can be valued: aFRR at the price published by RTE, everything else at the day-ahead price.
+
+| k€/MW/year, 52 days | Real, rebuilt | Simulated |
+|---|---|---|
+| Energy markets | -15.8 | 19.0 |
+| aFRR energy | 77.5 | 45.0 |
+| Total | 61.7 (28 to 123) | 64.0 |
+
+The total was not used for tuning. Real batteries deliver more aFRR energy than the model and trade less: the two gaps cancel out. The interval is very wide, because a few days of very high prices make most of this revenue.
+
+**Corrections.** Two earlier versions of this section were online on 23 December 2026. The first compared éCO2mix with the whole fleet: it gave 0.34 cycles a day and 147,000 €/MW/year for the measured share, both too low. The second kept an efficiency of 85% and made up for it with a minimum gain of 45 €/MWh.
+
+**What public data cannot settle**
+
+- Actual revenue of French batteries is not public. Behaviour can be checked, not a total in euros.
+- The response measures aFRR *energy*, not auctions won, and part of it may be FCR: both follow grid frequency, and no public frequency data was found to separate them. The battery share of FCR is unknown.
+- éCO2mix only keeps two months. The French settings rest on November and December 2026 and must be checked again in spring.
+- The visible batteries are large and last 1.7 h on average. In the registry, those of 1 h or less cycle less than in the model.
 
 ## Method
 

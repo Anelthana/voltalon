@@ -237,7 +237,7 @@ def _lot(t):
 
 
 def _actif(e):
-    a = Actif(tarif_soutirage=0, cout_usage=8).model_dump()
+    a = Actif(rendement=.85, tarif_soutirage=0, cout_usage=8).model_dump()
     return dict(a, energie_mwh=a["puissance_mw"] * e)
 
 
@@ -249,7 +249,7 @@ def _interpole(R, noeuds, d):
 
 def simuler(J, bat, volumes):
     """standard : {cas: [batterie, jour, produit]} ; britannique : (réserves, achat-revente) avec la part de réserve de chaque type de batterie."""
-    h, d = dict(Hypotheses().model_dump(), heures_afrr=gb.HEURES_DC), np.array([b["utile_h"] for b in bat]) / gb._utile(_actif(1))
+    h, d = dict(Hypotheses().model_dump(), heures_afrr=gb.HEURES_DC, seuil_offre=.5), np.array([b["utile_h"] for b in bat]) / gb._utile(_actif(1))
     jours, c = [j["date"] for j in J], np.array([gb.longue(b["utile_h"]) for b in bat])
     P = [gb.parts(volumes[k], jours, sum(b["mw"] for b, x in zip(bat, c) if x == k)) for k in (0, 1)]
     paquets = _paquets(J, 32)
