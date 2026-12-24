@@ -70,7 +70,7 @@ footer{background:var(--o)}
 <label>Je vide à <output id="ov" for="vente"></output><input id="vente" type="range" min="0" max="22" step="0.5" value="14"></label>
 </div>
 <div class="score" role="status"><strong id="gain"></strong><p id="mot"></p></div>
-<p class="fin">Prix inventés pour le jeu. Batterie de 1 MW qui se remplit en 2 h et se vide en 2 h, vide au départ. Elle perd 23 % de l’énergie en route, comme les vraies batteries françaises.</p>
+<p class="fin">Prix inventés pour le jeu. Batterie de 1 MW qui se remplit en 2 h et se vide en 2 h, vide au départ. Elle perd 23 % de l’énergie en route, comme les vraies batteries françaises.</p>
 </div></section>
 
 <section><div>
@@ -84,14 +84,15 @@ footer{background:var(--o)}
 <section class="sombre"><div>
 <div class="gros">164</div>
 <h2>vraies batteries, jour par jour</h2>
-<p>Choisis une batterie britannique et un jour : le logiciel calcule ce qu’elle a gagné. Rien n’est simulé. Il part de données publiques et suit la méthode publiée par un indice professionnel. Le marché de capacité est compté quand le contrat de la batterie est connu.</p>
+<p>Choisis une batterie britannique et un jour : le logiciel estime ce qu’elle a gagné. Il part de données publiques et suit la méthode publiée par un indice professionnel. C’est une estimation aux prix publics, pas les comptes du propriétaire. Le marché de capacité est compté quand le contrat de la batterie est connu.</p>
 </div></section>
 
 <section><div>
 <h2>Et une batterie qui n’existe pas encore ?</h2>
-<p>Là, il faut simuler. J’ai réglé mon modèle sur 2026, puis je l’ai testé sur un hiver qu’il n’avait jamais vu. Les vraies batteries ont gagné 85 % de ce qu’il prévoyait : il était trop optimiste.</p>
+<p>Là, il faut simuler. J’ai réglé mon modèle sur avril à décembre 2026, puis je l’ai testé sur l’hiver d’avant, gardé de côté. Les vraies batteries ont gagné 85 % du revenu simulé : il est trop optimiste.</p>
+<p>Et ce n’est pas une prévision : pour ce test, il connaissait déjà les prix, et ce que les batteries du même type avaient touché pour aider le réseau (les « réserves »). Sur le reste, l’achat et la vente d’électricité, c’est 80 %.</p>
 <div class="barres" id="barres"></div>
-<p class="fin">En livres par MW et par an, moyenne de 89 à 101 batteries, hors marché de capacité. Une batterie seule peut s’en écarter beaucoup. J’annonçais 96 % avant : ma mesure du réel était moins juste, j’ai retiré ce chiffre.</p>
+<p class="fin">En livres par MW et par an, moyenne de 89 à 101 batteries, hors marché de capacité. Une batterie seule peut s’en écarter beaucoup. J’annonçais 96 % avant : ma mesure du réel était moins juste, j’ai retiré ce chiffre.</p>
 </div></section>
 
 <footer><div>
