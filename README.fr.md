@@ -67,21 +67,23 @@ L'interface affiche la part du revenu qui dépend de prix modélisés.
 - Réserves en France : une batterie ne peut pas vendre plus, par MW, que ce que RTE achète divisé par la puissance de toutes les batteries (registre national). C'est un maximum moyen, pas une prévision. Le réglage « Plafond des réserves » permet de le retirer, ou de réduire l'aFRR à ce que semblent livrer les batteries du réseau de transport (24 % de leur puissance à la hausse, 17 % à la baisse, fin 2026) : voir [Validation](validation/README.md#france).
 - Réserves hors de France et de Grande-Bretagne : exclues tant que leurs prix ne sont pas importés, car aucun prix réel n'est chargé.
 - Rendement aller-retour par défaut : 77 %, auxiliaires compris, mesuré sur les batteries françaises. Le mode Grande-Bretagne garde 85 %, mesuré sur les batteries britanniques.
-- Taux de réalisation : la rentabilité ne retient que 80 % du revenu simulé. C'est le coefficient publié par Modo, tiré du marché britannique, pas une mesure française. Notre propre comparaison britannique ne le confirme pas : sur un hiver jamais vu, les vraies batteries ont gagné 85 % du revenu simulé par le modèle Grande-Bretagne, mais 141 % de celui du modèle standard.
+- Taux de réalisation : la rentabilité ne retient que 80 % du revenu simulé. C'est le coefficient publié par Modo, tiré du marché britannique, pas une mesure française. Notre propre comparaison britannique ne le confirme pas : sur un hiver gardé de côté pour le test, les vraies batteries ont gagné 85 % du revenu simulé par le modèle Grande-Bretagne, mais 141 % de celui du modèle standard.
 - Aucun revenu réel de batterie française n'est public. La page Batteries réelles valide le comportement (heures et prix de charge et de décharge), pas le revenu.
 - Intraday : aucune source française gratuite et réutilisable automatiquement n'a été trouvée. Nord Pool et EPEX vendent l'historique ; les conditions de JAO interdisent la collecte par robot. L'effet est faible : annuler ou doubler l'écart modélisé entre intraday et day-ahead change le revenu de 2 % environ (76 jours de janvier à octobre 2026).
 
 ## Validation
 
-**Les batteries britanniques existantes sont mesurées, pas simulées.** Choisis une des 164 batteries et un jour depuis avril 2025 : Voltalon reconstitue son revenu à partir de données publiques, avec la méthode des indices du secteur. Le marché de capacité est ajouté pour 111 d'entre elles. Sur 22 batteries comparées à une autre source publique pendant un mois, l'écart médian est de 4 300 £/MW/an, pour des revenus de 107 000 à 143 000. Les plus gros écarts viennent de conventions de calcul différentes.
+**Le revenu des batteries britanniques existantes est reconstitué à partir de données publiques, sans modèle.** Choisis une des 164 batteries et un jour depuis avril 2025 : Voltalon suit la méthode des indices du secteur. C'est une estimation aux prix publics, pas la comptabilité de l'exploitant. Le marché de capacité est ajouté pour 112 d'entre elles. Sur 22 batteries parmi les mieux classées, comparées à une autre source publique pendant un mois, l'écart médian est de 4 300 £/MW/an, pour des revenus de 107 000 à 143 000. Les plus gros écarts viennent de conventions de calcul différentes.
 
-**Les projets sont simulés.** Le modèle a été réglé d'avril à décembre 2026, figé, puis testé sur un hiver qu'il n'avait jamais vu (en £/MW/an, hors marché de capacité) :
+**Les projets sont simulés.** Le modèle a été réglé sur avril à décembre 2026, puis testé sur l'hiver précédent, gardé de côté jusque-là (en £/MW/an, hors marché de capacité) :
 
 | | Réel | Simulé | Réel / simulé |
 |---|---|---|---|
 | Réglage, avril à décembre 2026 | 65 400 | 61 600 | 106 % |
 | Test, hiver 2025-26 | 39 000 | 45 900 | 85 % |
 
+- C'est un rejeu, pas une prévision : le modèle reçoit les prix de la période et les réserves gagnées par les batteries du même type. Sur l'énergie seule, le test donne 80 %.
+- Le test n'est pas parfaitement à l'aveugle : le modèle a été simplifié après. Voir [le détail](validation/README.md#simulated-revenue-of-a-project) (en anglais).
 - Sur le test, l'erreur est d'environ 51 % pour une batterie seule. Aucun modèle essayé ne prédit une batterie précise un jour précis.
 - Le modèle standard, sans plafond de réserves, vend presque trois fois trop de réserves (40 900 contre 15 100) et gagne trop peu sur l'énergie.
 - Les versions précédentes annonçaient 96 %. Ce chiffre reposait sur une mesure moins juste du revenu réel : il est retiré.

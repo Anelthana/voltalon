@@ -69,21 +69,23 @@ The app shows how much of the revenue depends on modelled prices.
 - Reserves in France: per MW, a battery cannot sell more than what RTE buys divided by the power of all batteries (national registry). This is an average maximum, not a forecast. The setting "Reserve cap" can remove it, or reduce aFRR to what transmission-connected batteries appear to deliver (24% of their power up, 17% down, late 2026): see [Validation](validation/README.md#france).
 - Reserves outside France and Great Britain: excluded until their prices are imported, because no actual price is loaded.
 - Default round-trip efficiency: 77%, auxiliaries included, measured on French batteries. The Great Britain mode keeps 85%, measured on British batteries.
-- Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement. Our own British comparison does not confirm it: on an unseen winter, real batteries earned 85% of the revenue simulated by the Great Britain model, but 141% of the standard model's.
+- Achievement rate: profitability only counts 80% of simulated revenue. This is the coefficient published by Modo, drawn from the British market, not a French measurement. Our own British comparison does not confirm it: on a winter kept aside for the test, real batteries earned 85% of the revenue simulated by the Great Britain model, but 141% of the standard model's.
 - No actual revenue of a French battery is public. The Real batteries page validates behaviour (charging and discharging times and prices), not revenue.
 - Intraday: no free French source that can be reused automatically was found. Nord Pool and EPEX sell the history; JAO's terms forbid collection by robots. The effect is small: removing or doubling the modelled gap between intraday and day-ahead changes revenue by about 2% (76 days from January to October 2026).
 
 ## Validation
 
-**Existing British batteries are measured, not simulated.** Choose one of 164 batteries and a day since April 2025: Voltalon rebuilds its revenue from public data, with the method used by industry indices. The capacity market is added for 111 of them. For 22 batteries compared with another public source over a month, the median gap is £4,300/MW/year, on revenues of £107,000 to £143,000. The largest gaps come from different calculation conventions.
+**The revenue of existing British batteries is rebuilt from public data, without a model.** Choose one of 164 batteries and a day since April 2025: Voltalon follows the method used by industry indices. It is an estimate at public prices, not the operator's accounts. The capacity market is added for 112 of them. For 22 of the highest-ranked batteries, compared with another public source over a month, the median gap is £4,300/MW/year, on revenues of £107,000 to £143,000. The largest gaps come from different calculation conventions.
 
-**Projects are simulated.** The model was tuned on April to December 2026, frozen, then tested on a winter it had never seen (in £/MW/year, capacity market excluded):
+**Projects are simulated.** The model was tuned on April to December 2026, then tested on the previous winter, kept aside until then (in £/MW/year, capacity market excluded):
 
 | | Real | Simulated | Real / simulated |
 |---|---|---|---|
 | Tuning, April to December 2026 | 65,400 | 61,600 | 106% |
 | Test, winter 2025-26 | 39,000 | 45,900 | 85% |
 
+- This is a replay, not a forecast: the model is given the prices of the period and the reserves won by similar batteries. On energy alone, the test gives 80%.
+- The test is not perfectly blind: the model was simplified after it. See [the details](validation/README.md#simulated-revenue-of-a-project).
 - On the test, one battery alone is off by about 51%. No model tested predicts one battery on one day.
 - The standard model, without a reserve cap, sells almost three times too much reserve (40,900 against 15,100) and earns too little on energy.
 - Earlier versions announced 96%. That figure rested on a less accurate measurement of real revenue and is withdrawn.
